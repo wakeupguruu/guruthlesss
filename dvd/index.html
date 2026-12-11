@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dvd look · guruthlesss</title>
+<meta name="description" content="Give any photo the old DVD and CRT look: scanlines, glow, noise and a tube frame. Runs in your browser; nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  h1{font:800 clamp(64px,13vw,220px)/.8 var(--sans);letter-spacing:-.055em;padding:1.6vw 0 0 .8vw;white-space:nowrap;text-transform:none;overflow:hidden;height:calc(13vw*.86)}
+  h1 span{display:block;transform:translateY(100%);animation:up 1.2s var(--ease) .1s forwards}
+  @keyframes up{to{transform:none}}
+
+  /* fade only: a transform here would make the fixed dock position itself inside the studio instead of the screen */
+  .studio{opacity:0;animation:fade 1s var(--ease) .4s forwards}
+  @keyframes fade{to{opacity:1}}
+  .studio{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);min-height:calc(100vh - 330px)}
+  .side{border-right:1px solid var(--ink);display:flex;flex-direction:column}
+  [hidden]{display:none!important}
+  .blk{padding:14px 20px;border-bottom:1px solid var(--ink)}
+  .side>.blk:last-child{border-bottom:0;margin-top:auto}
+  .row{display:flex;justify-content:space-between;margin-bottom:10px}
+  .row output{color:var(--mute)}
+  .cap{color:var(--mute);margin-bottom:10px}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:none;cursor:pointer;touch-action:pan-y}
+  input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+  input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-6px;background:var(--ink);border-radius:0;transition:transform .5s var(--ease)}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--ink);border:0;border-radius:0}
+  input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.5)}
+
+  .btn{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 14px;border:1px solid var(--ink);transition:background .4s,color .4s;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .btn+.btn{margin-top:8px}
+  .btn small{color:inherit;opacity:.55}
+  .btn:hover,.btn.held{background:var(--ink);color:var(--paper)}
+  .btn.solid{background:var(--ink);color:var(--paper)}
+  .btn.solid:hover{background:var(--paper);color:var(--ink)}
+  .btn:disabled{opacity:.35;pointer-events:none}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);margin-bottom:8px}
+  .seg button{padding:10px 0;text-align:center;transition:background .4s,color .4s;border-right:1px solid var(--ink)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+  .seg.two{grid-template-columns:repeat(2,1fr)}
+  .m-only{display:none}
+  .tip{color:var(--mute);padding:10px 20px}
+  .cap-m{display:none}
+  @media (pointer:coarse){.cap-d{display:none}.cap-m{display:inline}}
+  .sl{position:relative;touch-action:pan-y}
+  .row label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .arw{display:inline-flex;opacity:0;transform:translateX(-7px);transition:opacity .18s,transform .45s var(--ease)}
+  .arw.l{transform:translateX(7px)}
+  .arw.on,.arw.l.on{opacity:1;transform:none}
+  .arw svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:square;stroke-linejoin:miter}
+  .arw.l svg{transform:scaleX(-1)}
+  .origbtn{position:absolute;left:10px;top:10px;z-index:3;background:var(--paper);border:1px solid var(--ink);padding:6px 10px;transition:background .4s,color .4s}
+  .origbtn:hover,.origbtn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .histlab{flex:0 0 auto;display:flex;align-items:center;padding:0 12px;color:var(--mute);border-right:1px solid var(--ink);white-space:nowrap}
+
+  .stagecol{display:flex;flex-direction:column;min-width:0}
+  .stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:28px 28px 44px;min-height:420px}
+  .view{--maxh:calc(100vh - 340px);position:relative;display:none;aspect-ratio:4/3;width:min(100%,calc(var(--maxh) * 1.3333));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .view{cursor:grab;background:#000}
+  .has .view{display:block}
+  .hint{position:absolute;left:28px;bottom:16px;color:var(--mute);transition:opacity 1s var(--ease);pointer-events:none}
+  .hint.gone{opacity:0}
+  .msg{position:absolute;right:28px;top:14px;opacity:0;transition:opacity .3s}
+  .msg.on{opacity:1}
+
+  .empty{position:absolute;inset:0;display:flex;flex-direction:column}
+  .has .empty{display:none}
+  .drop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;cursor:pointer;transition:background .5s;padding:20px}
+  .drop:hover,.drop.over{background:var(--tint)}
+  .drop b{font:800 clamp(34px,5vw,76px)/.9 var(--sans);letter-spacing:-.045em;text-transform:none}
+  .drop input{display:none}
+  .drop .or{color:var(--mute)}
+  .samples{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink)}
+  .samples button{position:relative;aspect-ratio:4/3;max-height:150px;width:100%;border-right:1px solid var(--ink);overflow:hidden}
+  .samples button:last-child{border-right:0}
+  .samples canvas{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1s var(--ease)}
+  .samples button:hover canvas{transform:scale(1.06)}
+
+  .hist{display:none!important;border-top:1px solid var(--ink);overflow-x:auto;scrollbar-width:none}
+  .hist::-webkit-scrollbar{display:none}
+  .hist button{flex:0 0 62px;height:80px;border-right:1px solid var(--ink);position:relative;opacity:.6;transition:opacity .4s}
+  .hist button:hover,.hist button.on{opacity:1}
+  .hist button.on::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--ink)}
+  .hist canvas{width:100%;height:100%;object-fit:cover;display:block}
+
+  /* ---------- phones: stage first, controls in a bottom dock ---------- */
+  @media (max-width:860px){
+    body{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+    h1{font-size:17.6vw;height:calc(17.6vw*.86);padding-left:4vw}
+    .studio{grid-template-columns:minmax(0,1fr);min-height:0}
+    .stage{padding:14px 14px 34px;min-height:0}
+    .view{--maxh:calc(100svh - 370px)}
+    .hint{left:14px;right:14px;bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .msg{right:14px;top:8px}
+    .empty{position:relative;width:100%;min-height:calc(100svh - 300px)}
+    .samples button{max-height:none}
+    .foot{padding-bottom:18px}
+
+    .side{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--paper);border-right:0;border-top:1px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+    .studio:not(.has) .side{display:none}
+    .quick{display:grid;grid-template-columns:repeat(4,1fr);padding:0;border-bottom:0}
+    .quick .btn{border:0;border-right:1px solid var(--ink);justify-content:center;height:60px;margin:0;font-size:13px}
+    .quick .btn:last-child{border-right:0}
+    .quick .btn small,.quick .d-only{display:none}
+    .m-only{display:flex}
+    .more{max-height:0;overflow:hidden;transition:max-height .75s var(--ease);border-top:0}
+    .side.open .more{max-height:40svh;overflow-y:auto;border-top:1px solid var(--ink);overscroll-behavior:contain}
+    .more .blk:first-child{border-top:0}
+    .sl{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;align-items:center;gap:8px;padding:2px 18px}
+    .sl .row{display:contents}
+    .sl .row label{grid-column:1;grid-row:1;margin:0}
+    .sl .row output{grid-column:3;grid-row:1;text-align:right}
+    .sl input{grid-column:2;grid-row:1;height:44px}
+    input[type=range]{height:44px}
+    input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-11px}
+    input[type=range]::-moz-range-thumb{width:22px;height:22px}
+    .d-save{display:none}
+  }
+  .vbar{position:absolute;left:28px;right:28px;bottom:10px;display:flex;align-items:center;gap:12px}
+  .vbar button{white-space:nowrap;padding:5px 9px;border:1px solid var(--ink);transition:background .4s,color .4s}
+  .vbar button:hover,.vbar button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .vbar input{flex:1;min-width:0}
+  .vbar span{color:var(--mute);min-width:3.2em;text-align:right}
+  .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);z-index:4}
+  @media (max-width:860px){.vbar{left:14px;right:14px;bottom:4px;gap:8px}.vbar input{height:34px}}
+</style>
+</head>
+<body>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">002 / dvd look</span><span class="hide-s">photo → old tv</span><span>nothing is uploaded</span></div>
+<h1 aria-label="dvd look"><span>dvd look</span></h1>
+
+<main class="studio" id="studio">
+  <aside class="side" id="side">
+    <div class="blk quick">
+      <button class="btn" id="power" disabled><span id="powerL">turn off</span><small class="d-only">space</small></button>
+      <button class="btn" id="origBtn2" aria-pressed="false" disabled><span>original</span><small class="d-only">c</small></button>
+      <button class="btn m-only" id="adjust" aria-expanded="false" aria-controls="more" disabled><span>adjust</span></button>
+      <button class="btn solid m-only" id="saveQ" disabled><span>save</span></button>
+    </div>
+    <div class="more" id="more">
+      <div class="blk sl"><div class="row"><label for="scan">scanlines</label><output id="scanO"></output></div><input id="scan" type="range" min="0" max="1" step="0.01" value="0.7"></div>
+      <div class="blk sl"><div class="row"><label for="noise">noise</label><output id="noiseO"></output></div><input id="noise" type="range" min="0" max="1" step="0.01" value="0.45"></div>
+      <div class="blk sl"><div class="row"><label for="glow">glow</label><output id="glowO"></output></div><input id="glow" type="range" min="0" max="1" step="0.01" value="0.4"></div>
+      <div class="blk sl"><div class="row"><label for="tube">tube</label><output id="tubeO"></output></div><input id="tube" type="range" min="0" max="1" step="0.01" value="1"></div>
+      <div class="blk sl"><div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="2.5" step="0.01" value="1"></div>
+      <div class="blk tip"><span class="cap-d">hover a slider and scroll: up goes right, down goes left</span><span class="cap-m">double-tap a slider, then slide</span></div>
+      <div class="blk">
+        <div class="cap">export width</div>
+        <div class="seg" id="sizes"><button data-s="1080">1080</button><button data-s="1440" class="on">1440</button><button data-s="2160">2160</button></div>
+        <button class="btn solid d-save" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
+        <button class="btn solid" id="vid" disabled hidden><span id="vidL">export video</span><span>↓</span></button>
+        <button class="btn" id="share" disabled hidden><span>share</span><span>↗</span></button>
+        <button class="btn" id="copy" disabled hidden><span>copy image</span><span>⧉</span></button>
+      </div>
+      <div class="blk"><button class="btn" id="again" disabled><span>new photo</span><span>+</span></button></div>
+    </div>
+  </aside>
+
+  <div class="stagecol">
+    <section class="stage" id="stage">
+      <div class="view" id="view" data-cur="drag"><canvas id="out"></canvas></div>
+      <span class="hint" id="hint"></span>
+      <div class="vbar" id="vbar" hidden>
+        <button id="vplay" aria-label="play or pause">pause</button>
+        <input id="vseek" type="range" min="0" max="1000" value="0" aria-label="position">
+        <span id="vtime">0:00</span>
+        <button id="vsound" aria-pressed="false">sound off</button>
+      </div>
+      <span class="msg" id="msg" role="status" aria-live="polite"></span>
+      <div class="empty">
+        <label class="drop" id="drop" data-cur="drop">
+          <b>drop a photo or video</b>
+          <span class="or">or tap to choose · videos stay on your device too</span>
+          <input id="file" type="file" accept="image/*,video/*">
+        </label>
+        <div class="samples" id="samples" aria-label="or start from an example"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="foot"><span>© 2026 guruthlesss</span></div>
+
+<script src="../assets/engine.js"></script>
+<script src="../assets/cursor.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const studio = $('studio'), side = $('side'), view = $('view'), out = $('out'), g = out.getContext('2d');
+  const touch = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LW = touch ? 720 : 960, LH = LW * 3 / 4;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const defs = { scan: [0, 1, .7, v => Math.round(v * 100) + '%'], noise: [0, 1, .45, v => Math.round(v * 100) + '%'], glow: [0, 1, .4, v => Math.round(v * 100) + '%'], tube: [0, 1, 1, v => Math.round(v * 100) + '%'], zoom: [1, 2.5, 1, v => v.toFixed(2) + '×'] };
+  let img = null, st = { scan: .7, noise: .45, glow: .4, tube: 1, zoom: 1, px: .5, py: .5 };
+  let showOrig = false, off = 0, offDir = 0, offT = 0, exportW = touch ? 1080 : 1440, msgT = 0, t0 = performance.now();
+
+  // ---------- generated textures (no outside images) ----------
+  const grain = document.createElement('canvas'); grain.width = grain.height = 160;
+  { const c = grain.getContext('2d'), d = c.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } c.putImageData(d, 0, 0); }
+  const grainPat = g.createPattern(grain, 'repeat');
+  const tubeCache = new Map();
+  function tubeLayer(W, H) {                                   // dark corners, a rounded screen edge, a faint glass sheen
+    const k = W + 'x' + H; if (tubeCache.has(k)) return tubeCache.get(k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const rg = x.createRadialGradient(W / 2, H / 2, H * .5, W / 2, H / 2, H * 1.0); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.38)'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
+    const m = H * .006, r = H * .075; x.shadowColor = '#000'; x.shadowBlur = H * .008; x.fillStyle = '#000'; x.beginPath(); x.rect(-50, -50, W + 100, H + 100);
+    x.roundRect(m, m, W - 2 * m, H - 2 * m, r); x.fill('evenodd'); x.shadowBlur = 0;
+    const sg = x.createLinearGradient(0, 0, W * .6, H * .6); sg.addColorStop(0, 'rgba(255,255,255,.07)'); sg.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = sg; x.beginPath(); x.roundRect(m, m, W - 2 * m, H - 2 * m, r); x.fill();
+    tubeCache.set(k, c); if (tubeCache.size > 4) tubeCache.delete(tubeCache.keys().next().value); return c;
+  }
+
+  // ---------- one frame ----------
+  const isVid = () => img instanceof HTMLVideoElement;
+  const dim = () => isVid() ? [img.videoWidth, img.videoHeight] : [img.width, img.height];
+  function cover(x, W, H) {
+    if (isVid() && img.readyState < 2) return;
+    const [iw, ih] = dim(), s = Math.max(W / iw, H / ih) * st.zoom, w = iw * s, h = ih * s;
+    x.drawImage(img, -(w - W) * st.px, -(h - H) * st.py, w, h);
+  }
+  const baseCache = new Map();
+  function base(W, H) {                                         // the picture with its glow mixed in (canvases are reused between frames)
+    const k = W + 'x' + H; let e = baseCache.get(k);
+    if (!e) { e = { c: document.createElement('canvas'), sm: document.createElement('canvas') }; e.c.width = W; e.c.height = H; e.sm.width = Math.round(W / 14); e.sm.height = Math.round(H / 14); baseCache.set(k, e); if (baseCache.size > 4) baseCache.delete(baseCache.keys().next().value); }
+    const x = e.c.getContext('2d'); x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; cover(x, W, H);
+    if (st.glow > 0) { e.sm.getContext('2d').drawImage(e.c, 0, 0, e.sm.width, e.sm.height); x.globalAlpha = st.glow * .38; x.imageSmoothingEnabled = true; x.drawImage(e.sm, 0, 0, W, H); x.globalAlpha = 1; }
+    return e.c;
+  }
+  function draw(x, W, H, t, noiseJump) {
+    x.save(); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    x.drawImage(base(W, H), 0, 0);
+    if (showOrig) { x.restore(); return; }
+    // scanlines: thin dark bands that crawl, and one dark bar rolling down the screen
+    const P = H * .0095, shift = (Math.floor((t % 1) * 60) / 60) * .5 * P;
+    x.fillStyle = 'rgba(0,0,0,' + (.3 * st.scan * 1.0).toFixed(3) + ')';
+    for (let y = -P + shift; y < H; y += P) x.fillRect(0, y + P * .51, W, P * .49);
+    const yb = H * 1.1 - (t % 8) / 8 * H * 3.1; x.fillStyle = 'rgba(0,0,0,' + (.56 * st.scan).toFixed(3) + ')'; x.fillRect(0, yb, W, Math.max(2, H * .0028));
+    // noise: a fresh grain offset every 50 ms
+    if (st.noise > 0) { const ox = noiseJump.x, oy = noiseJump.y, s = H / 720; x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = st.noise * .6; x.translate(-ox * s, -oy * s); x.scale(s, s); x.fillStyle = grainPat; x.fillRect(ox, oy, W / s + 160, H / s + 160); x.restore(); }
+    if (st.tube > 0) { x.globalAlpha = st.tube * .85; x.drawImage(tubeLayer(W, H), 0, 0); x.globalAlpha = 1; }
+    x.restore();
+  }
+  // the set switching off: the picture squashes to a line, the line shrinks to a dot, the dot dies. u: 0 = on, 1 = gone
+  function powerFrame(x, W, H, live, u) {
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    const a = .38, b = .72;
+    if (u < a) { const p = u / a, h = Math.max(3, H * Math.pow(1 - p, 2.2)); x.drawImage(live, 0, 0, W, H, 0, (H - h) / 2, W, h); x.fillStyle = 'rgba(255,255,255,' + (.08 + .85 * Math.pow(p, 1.5)).toFixed(3) + ')'; x.fillRect(0, (H - h) / 2, W, h); }
+    else if (u < b) { const q = (u - a) / (b - a), w = Math.max(8, W * Math.pow(1 - q, 2)); x.shadowColor = '#fff'; x.shadowBlur = H * .02; x.fillStyle = 'rgba(255,255,255,.95)'; x.fillRect((W - w) / 2, H / 2 - 1.5, w, 3); x.shadowBlur = 0; }
+    else if (u < 1) { const r = (u - b) / (1 - b); x.shadowColor = '#fff'; x.shadowBlur = H * .03; x.fillStyle = 'rgba(255,255,255,' + Math.pow(1 - r, 2).toFixed(3) + ')'; x.beginPath(); x.arc(W / 2, H / 2, Math.max(2, H * .006), 0, 7); x.fill(); x.shadowBlur = 0; }
+  }
+
+  // ---------- loop ----------
+  const liveC = document.createElement('canvas'); liveC.width = LW; liveC.height = LH; const lg = liveC.getContext('2d');
+  let jump = { x: 0, y: 0 }, lastJump = 0, raf = 0, dirty = true;
+  out.width = LW; out.height = LH;
+  function frame(now) {
+    raf = requestAnimationFrame(frame); if (!img) return;
+    const t = (now - t0) / 1000;
+    if (offDir) { off = clamp(off + offDir * Math.max(0, now - offT) / 900, 0, 1); if ((offDir > 0 && off === 1) || (offDir < 0 && off === 0)) { offDir = 0; $('powerL').textContent = off ? 'turn on' : 'turn off'; } dirty = true; }
+    offT = now;
+    if (now - lastJump > 50) { jump = { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }; lastJump = now; if (!reduce) dirty = true; }
+    if (!reduce && !off) dirty = true;
+    if (isVid()) { dirty = true; vbarTick(); }
+    if (!dirty) return; dirty = false;
+    if (off >= 1) { g.fillStyle = '#000'; g.fillRect(0, 0, LW, LH); return; }
+    if (off > 0) { draw(lg, LW, LH, t, jump); powerFrame(g, LW, LH, liveC, off); } else draw(g, LW, LH, t, jump);
+  }
+  function redraw() { dirty = true; }
+  function say(t, ms = 1600) { const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), ms); }
+
+  // ---------- controls ----------
+  function labels() { for (const k in defs) $(k + 'O').textContent = defs[k][3](st[k]); }
+  function sync() { for (const k in defs) $(k).value = st[k]; labels(); }
+  for (const k in defs) $(k).addEventListener('input', () => { st[k] = +$(k).value; labels(); if (k === 'zoom') clampPan(); showOriginal(false); redraw(); });
+  function clampPan() { st.px = clamp(st.px, 0, 1); st.py = clamp(st.py, 0, 1); }
+  function showOriginal(on) { showOrig = on; $('origBtn2').setAttribute('aria-pressed', on); $('origBtn2').firstElementChild.textContent = on ? 'back to dvd' : 'original'; redraw(); }
+  $('origBtn2').onclick = () => showOriginal(!showOrig);
+  function power() { if (!img) return; showOriginal(false); offDir = offDir ? -offDir : (off >= 1 ? -1 : 1); offT = performance.now(); $('powerL').textContent = offDir > 0 ? 'turning off' : 'turning on'; }
+  $('power').onclick = power;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
+  addEventListener('keydown', e => {
+    if (!img || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target.tagName;
+    if (tg === 'INPUT' && e.target.type !== 'range') return;
+    if (e.code === 'Space') { e.preventDefault(); power(); } else if (e.code === 'KeyC') showOriginal(!showOrig);
+  });
+
+  // drag to move the picture inside the frame, wheel on the picture to zoom
+  const ptr = new Map(); let drag = null;
+  view.addEventListener('pointerdown', e => { if (!img) return; ptr.set(e.pointerId, e); try { view.setPointerCapture(e.pointerId); } catch (_) {} drag = { x: e.clientX, y: e.clientY, px: st.px, py: st.py }; });
+  view.addEventListener('pointermove', e => {
+    if (!drag || !ptr.has(e.pointerId)) return; const r = view.getBoundingClientRect();
+    const [iw, ih] = dim(), s = Math.max(LW / iw, LH / ih) * st.zoom, ox = iw * s - LW, oy = ih * s - LH;
+    if (ox > 0) st.px = clamp(drag.px - (e.clientX - drag.x) / r.width * LW / ox, 0, 1);
+    if (oy > 0) st.py = clamp(drag.py - (e.clientY - drag.y) / r.height * LH / oy, 0, 1);
+    showOriginal(false); redraw(); $('hint').classList.add('gone');
+  });
+  const up = e => { ptr.delete(e.pointerId); drag = null; }; view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+  view.addEventListener('wheel', e => { if (!img) return; e.preventDefault(); st.zoom = clamp(st.zoom * Math.exp(-e.deltaY * .0016), 1, 2.5); $('zoom').value = st.zoom; labels(); redraw(); }, { passive: false });
+
+  // sliders: hover and scroll (up goes right, down left), or double-tap then slide; a bare arrow by the name shows the direction
+  document.querySelectorAll('.sl').forEach(row => {
+    const input = row.querySelector('input'), label = row.querySelector('label'), key = input.id, min = +input.min, max = +input.max, span = max - min;
+    const arw = document.createElement('span'); arw.className = 'arw'; arw.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l9 8-9 8"/></svg>'; label.append(arw);
+    let tA = 0, tgt = 0, gl = 0;
+    const flash = d => { arw.classList.toggle('l', d < 0); arw.classList.add('on'); clearTimeout(tA); tA = setTimeout(() => arw.classList.remove('on'), 650); };
+    const setVal = v => { v = clamp(v, min, max); st[key] = v; input.value = v; if (key === 'zoom') clampPan(); labels(); showOriginal(false); redraw(); };
+    const glide = () => { const d = tgt - st[key]; if (Math.abs(d) < span * .0006) { setVal(tgt); gl = 0; return; } setVal(st[key] + d * .28); gl = requestAnimationFrame(glide); };
+    row.addEventListener('wheel', e => {
+      if (!img) return; e.preventDefault();
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1), f = clamp(px / 3000, -.06, .06); if (!f) return;
+      tgt = clamp((gl ? tgt : st[key]) + f * span, min, max); flash(f); if (!gl) gl = requestAnimationFrame(glide);
+    }, { passive: false });
+    let last = { t: 0, x: 0, y: 0 }, sc = null;
+    row.addEventListener('pointerdown', e => {
+      if (!img || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.timeStamp - last.t < 340 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 40) { e.preventDefault(); e.stopPropagation(); last.t = 0; cancelAnimationFrame(gl); gl = 0; sc = { x: e.clientX, v: st[key], px: e.clientX }; try { row.setPointerCapture(e.pointerId); } catch (_) {} }
+      else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    }, true);
+    row.addEventListener('pointermove', e => { if (!sc) return; setVal(sc.v + (e.clientX - sc.x) / row.clientWidth * span * 1.1); const m = e.clientX - sc.px; if (Math.abs(m) > 1.5) { flash(m); sc.px = e.clientX; } });
+    const end = () => { sc = null; }; row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
+  });
+
+  // ---------- loading ----------
+  async function load(src) {
+    img = src; st.px = st.py = .5; off = 0; offDir = 0; $('powerL').textContent = 'turn off'; showOriginal(false); sync();
+    studio.classList.add('has'); ['power', 'origBtn2', 'adjust', 'saveQ', 'save', 'share', 'copy', 'again'].forEach(i => $(i).disabled = false);
+    const vid = isVid(); $('vbar').hidden = !vid; $('vid').hidden = !vid; $('vid').disabled = !vid; $('saveL').textContent = vid ? 'save frame as png' : 'download png'; $('hint').style.display = vid ? 'none' : '';
+    $('hint').classList.remove('gone'); $('hint').textContent = touch ? 'drag to move · double-tap a slider, then slide' : 'drag to move · scroll to zoom · space turns it off · c for original';
+    if (vid) $('hint').textContent = '';
+    redraw(); if (!raf) raf = requestAnimationFrame(frame);
+  }
+  // ---------- video: plays quietly in a hidden element, every frame goes through the same look ----------
+  let ac = null, gainPrev = null, dest = null, vurl = '', recording = null, soundOn = false;
+  function wireAudio(v) {
+    dest = null;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const n = ac.createMediaElementSource(v);
+      gainPrev = ac.createGain(); gainPrev.gain.value = soundOn ? 1 : 0; dest = ac.createMediaStreamDestination(); n.connect(gainPrev); gainPrev.connect(ac.destination); n.connect(dest);
+    } catch (_) { dest = null; gainPrev = null; }
+  }
+  const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  let seeking = false;
+  function vbarTick() {
+    const v = img; if (!v.duration) return;
+    if (!seeking) $('vseek').value = v.currentTime / v.duration * 1000;
+    $('vtime').textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration); $('vplay').textContent = v.paused ? 'play' : 'pause';
+  }
+  $('vplay').onclick = () => { if (!isVid() || recording) return; img.paused ? img.play() : img.pause(); };
+  $('vseek').addEventListener('input', () => { if (!isVid() || recording) return; seeking = true; img.currentTime = $('vseek').value / 1000 * img.duration; });
+  $('vseek').addEventListener('change', () => { seeking = false; });
+  $('vsound').onclick = () => {
+    if (!gainPrev) { say('this video has no sound I can reach'); return; }
+    soundOn = !soundOn; gainPrev.gain.value = soundOn ? 1 : 0; if (ac.state === 'suspended') ac.resume();
+    $('vsound').setAttribute('aria-pressed', soundOn); $('vsound').textContent = soundOn ? 'sound on' : 'sound off';
+  };
+  async function loadVideo(f) {
+    if (isVid()) { img.pause(); } if (vurl) URL.revokeObjectURL(vurl);
+    const v = document.createElement('video'); vurl = URL.createObjectURL(f); v.src = vurl; v.playsInline = true; v.loop = true; v.preload = 'auto';
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); });
+    wireAudio(v); await load(v);
+    try { await v.play(); } catch (_) { v.muted = true; try { await v.play(); } catch (_) {} }
+  }
+  async function fromFile(f) {
+    if (!f) return; const vid = /^video\//.test(f.type);
+    if (!vid && !/^image\//.test(f.type)) { say('that is not a photo or video'); return; }
+    try { if (vid) { say('opening video…', 2500); await loadVideo(f); say('ready', 900); } else { if (isVid()) img.pause(); await load(await createImageBitmap(f, { imageOrientation: 'from-image' })); say('ready', 900); } }
+    catch (_) { say('could not open that file', 2400); }
+  }
+  $('file').addEventListener('change', e => fromFile(e.target.files[0]));
+  const stage = $('stage'), drop = $('drop');
+  ['dragenter', 'dragover'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  stage.addEventListener('drop', e => fromFile(e.dataTransfer.files[0]));
+  addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])][0]; if (f) fromFile(f); });
+  $('again').onclick = () => { if (isVid()) img.pause(); $('vbar').hidden = true; $('vid').hidden = true; img = null; studio.classList.remove('has'); side.classList.remove('open'); studio.classList.remove('drawer'); ['power', 'origBtn2', 'adjust', 'saveQ', 'save', 'share', 'copy', 'again'].forEach(i => $(i).disabled = true); $('file').value = ''; };
+  Promise.all(Mosaic.samples.map(d => Mosaic.makeSample(d))).then(cs => cs.forEach((c, i) => {
+    const b = document.createElement('button'); b.setAttribute('aria-label', 'start from example ' + (i + 1)); const t = document.createElement('canvas'); t.width = 220; t.height = 165;
+    const x = t.getContext('2d'), s = Math.max(220 / c.width, 165 / c.height); x.drawImage(c, (220 - c.width * s) / 2, (165 - c.height * s) / 2, c.width * s, c.height * s); b.append(t);
+    b.onclick = () => load(c); $('samples').append(b);
+  }));
+
+  // ---------- phone drawer, export ----------
+  $('adjust').onclick = () => { const o = side.classList.toggle('open'); studio.classList.toggle('drawer', o); if (o) view.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); $('adjust').setAttribute('aria-expanded', o); $('adjust').firstElementChild.textContent = o ? 'close' : 'adjust'; };
+  document.querySelectorAll('#sizes button').forEach(b => { b.onclick = () => { exportW = +b.dataset.s; document.querySelectorAll('#sizes button').forEach(x => x.classList.toggle('on', x === b)); }; });
+  document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.s === exportW));
+  function renderExport() { const c = document.createElement('canvas'); c.width = exportW; c.height = exportW * 3 / 4; draw(c.getContext('2d'), c.width, c.height, (performance.now() - t0) / 1000, { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }); return c; }
+  const blob = c => new Promise(r => c.toBlob(r, 'image/png'));
+  async function save() { const b = await blob(renderExport()), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('saved'); }
+  $('save').onclick = save;
+  if (navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) { $('share').hidden = false; $('share').onclick = async () => { try { await navigator.share({ files: [new File([await blob(renderExport())], 'guruthlesss-dvd.png', { type: 'image/png' })] }); } catch (_) {} }; }
+  if (window.ClipboardItem && navigator.clipboard && !touch) { $('copy').hidden = false; $('copy').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob(renderExport()) })]); say('copied'); } catch (_) { say('could not copy', 2200); } }; }
+  // records the picture as it plays, through the same look, in real time (the browser has no faster way to do it)
+  const VMIMES = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  async function exportVideo() {
+    if (!isVid()) return;
+    if (recording) { recording.cancel = true; recording.stop(); return; }
+    if (!window.MediaRecorder) { say('this browser cannot record video', 2600); return; }
+    const mime = VMIMES.find(m => MediaRecorder.isTypeSupported(m)); if (!mime) { say('this browser cannot record video', 2600); return; }
+    showOriginal(false); const v = img, W = Math.min(exportW, touch ? 1080 : 1440) & ~1, H = W * 3 / 4;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const cg = c.getContext('2d'), stream = c.captureStream(30);
+    if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W > 1100 ? 9e6 : 6e6 }), chunks = []; recording = rec;
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    const prog = document.createElement('div'); prog.className = 'prog'; view.append(prog);
+    const wasLoop = v.loop, wasGain = gainPrev ? gainPrev.gain.value : 0; v.loop = false; v.pause(); if (gainPrev) gainPrev.gain.value = 0;
+    v.currentTime = 0; await new Promise(r => { v.onseeked = r; setTimeout(r, 800); }); v.onseeked = null;
+    $('vidL').textContent = 'recording… tap to cancel'; say('recording ' + fmt(v.duration) + ' in real time. keep this tab open', 3500);
+    const done = new Promise(r => { rec.onstop = r; });
+    let alive = true, t0r = performance.now(), jmp = { x: 0, y: 0 }, lj = 0;
+    const loop = now => {
+      if (!alive) return;
+      if (now - lj > 50) { jmp = { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }; lj = now; }
+      draw(cg, W, H, (now - t0r) / 1000, jmp); prog.style.transform = 'scaleX(' + (v.duration ? v.currentTime / v.duration : 0) + ')'; requestAnimationFrame(loop);
+    }; requestAnimationFrame(loop);
+    rec.start(250); try { await v.play(); } catch (_) {}
+    await new Promise(r => { v.onended = r; const w = setInterval(() => { if (!recording || recording.cancel) { clearInterval(w); r(); } }, 200); });
+    await new Promise(r => setTimeout(r, 250)); alive = false; v.onended = null; if (rec.state !== 'inactive') rec.stop(); await done;
+    prog.remove(); v.loop = wasLoop; if (gainPrev) gainPrev.gain.value = wasGain; v.currentTime = 0; v.play().catch(() => {});
+    $('vidL').textContent = 'export video'; const cancelled = rec.cancel; recording = null;
+    if (cancelled) { say('cancelled'); return; }
+    const b = new Blob(chunks, { type: mime.split(';')[0] }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.' + (mime.includes('mp4') ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say('saved');
+  }
+  $('vid').onclick = exportVideo;
+  $('saveQ').onclick = () => isVid() ? exportVideo() : save();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw(); });
+  sync();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+/* guruthlesss: shared look. white paper, black ink, mono captions, hairlines, one slow ease. colour comes only from the work. */
+:root{--ink:#0a0a0a;--paper:#fafaf8;--tint:#ececE8;--mute:#77776f;--ease:cubic-bezier(.16,1,.3,1);--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
+@view-transition{navigation:auto}
+*{box-sizing:border-box;margin:0}
+html{background:var(--paper)}
+body{background:var(--paper);color:var(--ink);font:400 12px/1.5 var(--mono);text-transform:lowercase;overflow-x:hidden;min-height:100vh}
+a,button{color:inherit;font:inherit;text-transform:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+::selection{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 28px;border-bottom:1px solid var(--ink)}
+.bar>*:last-child{text-align:right}
+.bar a{width:max-content}
+
+.foot{display:flex;justify-content:space-between;padding:16px 28px}
+.rise{opacity:0;transform:translateY(12px);animation:rise 1s var(--ease) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .bar{grid-template-columns:1fr auto;padding:14px 18px}
+  .bar .hide-s{display:none}
+  .foot{padding:14px 18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  .rise{opacity:1;transform:none}
+}
+
+/* text roll: the label slides up and an identical one replaces it */
+.roll{display:inline-block;overflow:hidden;height:1.5em;vertical-align:bottom}
+.roll span{display:flex;flex-direction:column;transition:transform .7s var(--ease)}
+.roll em{font-style:normal;display:flex;align-items:center;gap:8px;height:1.5em;white-space:nowrap}
+.roll em i{font-style:normal;display:inline-block;transition:transform .7s var(--ease)}
+.roll:hover span,.roll:focus-visible span{transform:translateY(-50%)}
+.roll:hover em i{transform:translate(3px,-3px)}
+
+/* cursor. everything is blended with "difference", so it always inverts whatever is under it. */
+.cur,.cur *{cursor:none!important}
+.cur-core,.cur-ring,.cur-trail{position:fixed;pointer-events:none;mix-blend-mode:difference;z-index:9999}
+.cur-trail{left:0;top:0;width:100vw;height:100vh}
+.cur-core,.cur-ring{left:0;top:0;opacity:0;will-change:transform}
+.cur-on .cur-core,.cur-on .cur-ring{opacity:1}
+.cur-core{width:12px;height:12px;transition:opacity .25s,width .5s var(--ease),height .5s var(--ease)}
+.cur-core svg,.cur-ring svg{display:block;width:100%;height:100%;overflow:visible}
+.cur-core polygon{fill:#fff}
+.cur-ring{width:0;height:0;display:flex;align-items:center;justify-content:center;transition:width .6s var(--ease),height .6s var(--ease),opacity .25s}
+.cur-ring svg{position:absolute;inset:0}
+.cur-ring polygon{fill:#fff;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke;fill-opacity:0;stroke-opacity:0;transition:fill-opacity .4s,stroke-opacity .4s}
+.cur-ring g{stroke:#fff;stroke-width:1.4;stroke-linecap:round;opacity:0;transition:opacity .4s;transform-origin:0 0}
+.cur-ring span{position:relative;color:#000;font:500 10px/1 var(--mono);text-transform:lowercase;letter-spacing:.02em}
+.cur-down .cur-core{width:9px;height:9px}
+
+/* labelled hexagons: a solid inverting hexagon with the word cut out of it */
+[data-cs=open] .cur-ring,[data-cs=drop] .cur-ring,[data-cs=press] .cur-ring{width:76px;height:76px}
+[data-cs=go] .cur-ring{width:44px;height:44px}
+[data-cs=drag] .cur-ring{width:46px;height:46px}
+[data-cs=open] .cur-ring polygon,[data-cs=drop] .cur-ring polygon,[data-cs=press] .cur-ring polygon,[data-cs=go] .cur-ring polygon,[data-cs=drag] .cur-ring polygon{fill-opacity:1;stroke-opacity:1}
+[data-cs=open] .cur-core,[data-cs=drop] .cur-core,[data-cs=press] .cur-core,[data-cs=go] .cur-core,[data-cs=drag] .cur-core{opacity:0}
+[data-cs=go] .cur-ring span{font-size:14px}
+[data-cs=drag] .cur-ring span{font-size:20px}
+/* "soon": a dashed outline, nothing inside is selectable yet */
+/* choosing between options: a small hollow hexagon that never covers the choices */
+[data-cs=pick] .cur-ring{width:24px;height:24px}
+[data-cs=pick] .cur-ring polygon{stroke-opacity:1;fill-opacity:0}
+[data-cs=pick] .cur-core{opacity:0}
+[data-cs=soon] .cur-ring{width:58px;height:58px}
+[data-cs=soon] .cur-ring polygon{stroke-opacity:1;stroke-dasharray:3 3}
+[data-cs=soon] .cur-ring span{color:#fff}
+[data-cs=soon] .cur-core{opacity:0}
