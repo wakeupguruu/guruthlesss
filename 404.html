@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>404 · guruthlesss</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* self-contained: a 404 can be served from any depth, so nothing here is loaded by relative path */
+  :root{--ink:#0a0a0a;--paper:#fafaf8;--tint:#ececE8;--mute:#77776f;--ease:cubic-bezier(.16,1,.3,1);--sans:'Inter Tight',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--paper);color:var(--ink);font:400 13px/1.5 var(--mono);text-transform:lowercase;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-transform:inherit}
+  .bar{display:flex;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--ink)}
+  .bar a:hover{text-decoration:underline}
+  .game{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0}
+  .side{border-right:1px solid var(--ink);display:flex;flex-direction:column}
+  .big{font:800 150px/.8 var(--sans);letter-spacing:-.06em;padding:18px 16px 14px 14px;border-bottom:1px solid var(--ink);text-transform:none;overflow:hidden;white-space:nowrap}
+  .blk{padding:14px 20px;border-bottom:1px solid var(--ink)}
+  .blk b{display:block;font:800 22px/1.05 var(--sans);letter-spacing:-.03em;text-transform:none;margin-bottom:6px}
+  .cap{color:var(--mute)}
+  .score{display:grid;grid-template-columns:1fr 1fr;padding:0}
+  .score div{padding:14px 20px}
+  .score div+div{border-left:1px solid var(--ink)}
+  .score output{display:block;font:800 40px/1 var(--sans);letter-spacing:-.04em;margin-top:4px;text-transform:none}
+  .btn{display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 14px;border:1px solid var(--ink);transition:background .4s,color .4s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .btn:hover{background:var(--ink);color:var(--paper)}
+  .btn.solid{background:var(--ink);color:var(--paper)}
+  .btn.solid:hover{background:var(--paper);color:var(--ink)}
+  .side .blk:last-child{border-bottom:0;margin-top:auto}
+  .stage{position:relative;display:flex;align-items:center;justify-content:center;padding:20px;min-height:0}
+  canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .box{position:absolute;inset:20px;display:block}
+  .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;pointer-events:none;transition:opacity .5s var(--ease)}
+  .over.gone{opacity:0}
+  .over b{font:800 clamp(30px,5vw,64px)/.92 var(--sans);letter-spacing:-.045em;text-transform:none;background:var(--paper);padding:6px 14px}
+  .over span{background:var(--paper);padding:2px 8px;color:var(--mute)}
+  .pad{display:none}
+  .foot{display:flex;justify-content:space-between;padding:16px 22px;border-top:1px solid var(--ink)}
+  @media (max-width:860px){
+    .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto}
+    .side{border-right:0;display:grid;grid-template-columns:auto 1fr;border-bottom:1px solid var(--ink)}
+    .big{font-size:84px;border-bottom:0;border-right:1px solid var(--ink);padding:12px 12px 10px 10px}
+    .side .blk:not(.score){display:none}
+    .score{border-bottom:0;height:100%}
+    .score div{padding:10px 14px}.score output{font-size:30px}
+    .stage{padding:10px;height:min(calc(100vw - 20px),62svh);min-height:300px}
+    .box{inset:10px}
+    .pad{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink)}
+    .pad button{height:68px;font-size:15px;border-right:1px solid var(--ink)}
+    .pad button:last-child{border-right:0}
+    .pad button:active{background:var(--ink);color:var(--paper)}
+    .foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/" id="home">← guruthlesss</a><span>error 404</span><span>page not found</span></div>
+
+<main class="game">
+  <aside class="side">
+    <div class="big" aria-label="404">404</div>
+    <div class="score"><div><span class="cap">eaten</span><output id="sc">0</output></div><div><span class="cap">best</span><output id="best">0</output></div></div>
+    <div class="blk"><b>this page wandered off.</b><span class="cap">while you wait, eat the hexagons. don't hit the edge or yourself.</span></div>
+    <div class="blk"><span class="cap">← → or a d to turn · tap the left or right side on a phone · space to start</span></div>
+    <div class="blk"><a class="btn solid" href="/" id="home2"><span>take me home</span><span>→</span></a></div>
+  </aside>
+  <section class="stage" id="stage">
+    <div class="box" id="box"><canvas id="cv" aria-label="hexagon snake game"></canvas></div>
+    <div class="over" id="over"><b id="ot">hexagon snake</b><span id="os">press space to start</span></div>
+  </section>
+  <div class="pad"><button id="pl">↶ turn left</button><button id="pr">turn right ↷</button></div>
+</main>
+
+<div class="foot"><span>© 2026 guruthlesss</span><span>a 404 with a snake</span></div>
+
+<script>
+(() => {
+  // the home link must work from any depth. on github pages project sites the site root is /repo/, otherwise /
+  const root = location.hostname.endsWith('github.io') ? '/' + (location.pathname.split('/')[1] || '') + '/' : '/';
+  document.getElementById('home').href = document.getElementById('home2').href = root.replace('//', '/');
+
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), g = cv.getContext('2d'), box = $('box'), over = $('over');
+  const touch = matchMedia('(pointer: coarse)').matches, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const R = touch ? 5 : 7, S3 = Math.sqrt(3);
+  const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];       // clockwise on screen, pointy-top hexagons
+  const key = (q, r) => q + ',' + r, inside = (q, r) => Math.abs(q) <= R && Math.abs(r) <= R && Math.abs(q + r) <= R;
+  const cells = []; for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) if (inside(q, r)) cells.push([q, r]);
+
+  let size = 20, ox = 0, oy = 0, W = 0, H = 0, dpr = 1;
+  function fit() {
+    const b = box.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); W = b.width; H = b.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    size = Math.min(W / ((2 * R + 1) * S3), H / (3 * R + 2)) * .98; ox = W / 2; oy = H / 2;
+  }
+  const px = (q, r) => [ox + size * S3 * (q + r / 2), oy + size * 1.5 * r];
+  function hex(x, y, s) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](x + s * Math.cos(a), y + s * Math.sin(a)); } g.closePath(); }
+  const ease = t => 1 - Math.pow(1 - t, 3);
+
+  let snake, dir, turns, food, state = 'idle', score = 0, best = +(localStorage.getItem('hexsnake') || 0), stepMs, acc = 0, last = 0, tickAt = 0, ripple = null, dead = 0;
+  $('best').textContent = best;
+
+  function reset() {
+    snake = [[2, 0], [1, 0], [0, 0], [-1, 0]]; dir = 0; turns = []; score = 0; stepMs = 190; acc = 0; ripple = null; dead = 0; $('sc').textContent = 0; placeFood(); tickAt = performance.now();
+  }
+  function placeFood() {
+    const taken = new Set(snake.map(c => key(c[0], c[1]))), free = cells.filter(c => !taken.has(key(c[0], c[1])));
+    food = free.length ? free[Math.random() * free.length | 0] : null;
+  }
+  function step() {
+    if (turns.length) dir = (dir + turns.shift() + 6) % 6;
+    const h = snake[0], d = DIRS[dir], nq = h[0] + d[0], nr = h[1] + d[1], eat = food && nq === food[0] && nr === food[1];
+    const body = eat ? snake : snake.slice(0, -1);
+    if (!inside(nq, nr) || body.some(c => c[0] === nq && c[1] === nr)) return die();
+    snake.unshift([nq, nr]); tickAt = performance.now();
+    if (eat) { score++; $('sc').textContent = score; ripple = { q: nq, r: nr, t: tickAt }; stepMs = Math.max(95, 190 - score * 4); placeFood(); if (!food) return win(); } else snake.pop();
+  }
+  function banner(t, s) { $('ot').textContent = t; $('os').textContent = s; over.classList.remove('gone'); }
+  function die() { state = 'dead'; dead = performance.now(); if (score > best) { best = score; localStorage.setItem('hexsnake', best); $('best').textContent = best; } banner(score ? 'ate ' + score + ' hexagon' + (score > 1 ? 's' : '') : 'ouch.', 'space to try again'); }
+  function win() { state = 'dead'; best = Math.max(best, score); localStorage.setItem('hexsnake', best); $('best').textContent = best; banner('every hexagon.', 'you ate the whole board'); }
+  function start() { reset(); state = 'play'; over.classList.add('gone'); last = performance.now(); }
+  function turn(t) {
+    if (state === 'idle' || state === 'dead') { if (state === 'idle' || performance.now() - dead > 450) start(); return; }
+    if (turns.length < 2) turns.push(t);
+  }
+
+  addEventListener('keydown', e => {
+    const k = e.code;
+    if (k === 'ArrowLeft' || k === 'KeyA') { e.preventDefault(); turn(-1); }
+    else if (k === 'ArrowRight' || k === 'KeyD') { e.preventDefault(); turn(1); }
+    else if (k === 'Space' || k === 'Enter') { if (e.target.tagName === 'A') return; e.preventDefault(); if (state !== 'play') turn(0); }
+  });
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); turn(e.clientX - r.left < r.width / 2 ? -1 : 1); });
+  $('pl').addEventListener('pointerdown', e => { e.preventDefault(); turn(-1); });
+  $('pr').addEventListener('pointerdown', e => { e.preventDefault(); turn(1); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') { state = 'paused'; banner('paused', 'press space or tap to carry on'); } });
+  const resume = () => { if (state === 'paused') { state = 'play'; over.classList.add('gone'); last = performance.now(); return true; } };
+  addEventListener('keydown', e => { if (e.code === 'Space' || e.code.startsWith('Arrow')) resume(); }); cv.addEventListener('pointerdown', resume);
+
+  // ---------- drawing ----------
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (state === 'play') { acc += now - last; last = now; let n = 0; while (acc >= stepMs && state === 'play' && n++ < 3) { acc -= stepMs; step(); } }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.lineWidth = 1; g.strokeStyle = 'rgba(10,10,10,.2)';
+    for (const [q, r] of cells) { const [x, y] = px(q, r); hex(x, y, size * .93); g.stroke(); }
+    if (!snake) return;
+    const grow = reduce ? 1 : ease(Math.min(1, (now - tickAt) / (stepMs * .9))), flash = state === 'dead' ? Math.max(0, 1 - (now - dead) / 700) : 0;
+    // food: a hollow hexagon that breathes, with a smaller one turning inside
+    if (food && state !== 'dead') {
+      const [x, y] = px(food[0], food[1]), p = reduce ? 0 : Math.sin(now / 260) * .06;
+      g.lineWidth = 2; g.strokeStyle = '#0a0a0a'; hex(x, y, size * (.8 + p)); g.stroke();
+      g.save(); g.translate(x, y); g.rotate(reduce ? 0 : now / 900); g.translate(-x, -y); hex(x, y, size * .38); g.fillStyle = '#0a0a0a'; g.fill(); g.restore();
+    }
+    for (let i = snake.length - 1; i >= 0; i--) {
+      const [x, y] = px(snake[i][0], snake[i][1]), head = i === 0, s = size * .9 * (head ? .45 + .55 * grow : 1);
+      hex(x, y, s);
+      if (state === 'dead' && flash === 0) { g.lineWidth = 1.5; g.strokeStyle = '#0a0a0a'; g.stroke(); }
+      else { g.fillStyle = flash > 0 && (Math.floor(now / 90) % 2) ? '#77776f' : '#0a0a0a'; g.fill(); }
+      if (head && state !== 'dead') { hex(x, y, size * .3); g.fillStyle = '#fafaf8'; g.fill(); }
+    }
+    if (ripple) { const t = (now - ripple.t) / 520; if (t >= 1) ripple = null; else { const [x, y] = px(ripple.q, ripple.r); g.lineWidth = 1.5; g.strokeStyle = 'rgba(10,10,10,' + (1 - t) + ')'; hex(x, y, size * (.9 + ease(t) * 2.2)); g.stroke(); } }
+  }
+  fit(); addEventListener('resize', fit); new ResizeObserver(fit).observe(box);
+  reset(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
