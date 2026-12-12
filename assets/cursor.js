@@ -49,9 +49,20 @@
     }
     lx = x; ly = y;
   }, { passive: true });
+  // the browser sends no pointer event after a page change until the mouse moves, so the last position is carried between pages
+  let saveQ = 0;
+  const save = () => { saveQ = 0; try { sessionStorage.setItem('hxptr', JSON.stringify({ x, y })); } catch (_) {} };
+  addEventListener('pointermove', () => { if (!saveQ) saveQ = requestAnimationFrame(save); }, { passive: true });
+  function restore() {                                        // snap to where the mouse was last seen, with no trail streak
+    let p = null; try { p = JSON.parse(sessionStorage.getItem('hxptr') || 'null'); } catch (_) {}
+    if (!p) return;
+    x = rx = lx = p.x; y = ry = ly = p.y; seen = true; root.classList.add('cur-on');
+    const el = document.elementFromPoint(x, y); if (el) set(stateOf(el));
+  }
+  restore(); addEventListener('pageshow', e => { if (e.persisted) restore(); });
   addEventListener('pointerdown', () => root.classList.add('cur-down'));
   addEventListener('pointerup', () => root.classList.remove('cur-down'));
-  document.addEventListener('mouseleave', () => root.classList.remove('cur-on'));
+  document.addEventListener('mouseleave', () => { root.classList.remove('cur-on'); try { sessionStorage.removeItem('hxptr'); } catch (_) {} });
   document.addEventListener('mouseenter', () => seen && root.classList.add('cur-on'));
 
   // trail: tiles on a hexagon grid. a tile appears when the pointer enters its cell and vanishes (no fade) after LIFE.

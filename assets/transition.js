@@ -34,14 +34,18 @@
     requestAnimationFrame(f);
   }
 
-  // arriving: the screen is already covered; hold a beat for the page to be ready, then let the tiles go
-  let arrive = null; try { arrive = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (_) {}
-  if (arrive && Date.now() - arrive.t < 8000) {
-    const m = build(arrive.x * innerWidth, arrive.y * innerHeight); paint(m, 1e6, 'in');
-    let started = false;
+  // arriving: the screen is already covered; hold a beat for the page to be ready, then let the tiles go.
+  // the same happens when you come by the browser's back/forward buttons (those cannot be intercepted on the way out)
+  const ptr = () => { try { const p = JSON.parse(sessionStorage.getItem('hxptr') || 'null'); if (p) return { x: p.x / innerWidth, y: p.y / innerHeight }; } catch (_) {} return { x: .5, y: .5 }; };
+  function arrival(o, waitLoad) {
+    const m = build(o.x * innerWidth, o.y * innerHeight); paint(m, 1e6, 'in'); let started = false;
     const go = () => { if (started) return; started = true; run(m, 'out', () => { cv.remove(); cv = null; }); };
-    addEventListener('load', () => setTimeout(go, 60)); setTimeout(go, 2500);
+    if (waitLoad && document.readyState !== 'complete') { addEventListener('load', () => setTimeout(go, 60)); setTimeout(go, 2500); } else setTimeout(go, 30);
   }
+  let arrive = null; try { arrive = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (_) {}
+  const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  if (arrive && Date.now() - arrive.t < 8000) arrival(arrive, true);
+  else if (nav.type === 'back_forward') arrival(ptr(), true);
 
   // leaving: cover, then follow the link
   document.addEventListener('click', e => {
@@ -58,5 +62,5 @@
   }, true);
 
   // coming back with the back button: never leave a cover on screen
-  addEventListener('pageshow', e => { if (e.persisted) { busy = false; if (cv) { cv.remove(); cv = null; } } });
+  addEventListener('pageshow', e => { if (e.persisted) { busy = false; if (cv) { cv.remove(); cv = null; } arrival(ptr(), false); } });
 })();
