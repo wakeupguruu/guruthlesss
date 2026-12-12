@@ -56,6 +56,147 @@
     z += .11 * Math.sin(beat * 8 + x * 3.1) * clamp(.5 - x, 0, 1.3);     // the whole body swims in an s
     out[0] = x; out[1] = y; out[2] = z;
   }
+  // ---------- the fish ----------
+  const fishShade = (p, t, beat, cy, sy, o) => {
+    o.inner = 0; o.boost = p.part ? 1 : 3;                          // the body reads through its own fins
+    if (p.part === 0) {
+      const facing = Math.abs(Math.sin(p.th) * cy) * .6 + .4 * Math.max(0, Math.cos(p.th));
+      o.lum = .3 + .65 * facing + .12 * Math.sin(p.u * 70) * Math.sin(p.th * 14); o.alpha = 1.6; o.dist = p.u * .5; o.zone = 0; o.stroke = false;
+      if (p.u > .1 && p.u < .14 && Math.abs(Math.abs(p.th - Math.PI) - 2.05) < .16) o.lum = 1.25;   // eye
+      if (Math.abs(p.u - .25) < .012) o.lum *= .45;                                                   // gill line
+    } else {
+      const rays = p.part === 1 ? 34 : 24, vein = Math.pow(Math.abs(Math.sin(p.q * rays + p.r * 1.3)), .6);
+      o.lum = (.16 + .56 * vein) * (1 - .2 * p.r) + (p.r > .91 ? .34 : 0) + .16 * Math.sin(p.r * 9 - beat * 10 + p.q * 5);
+      o.alpha = p.part >= 4 ? .9 : .5 + .2 * (1 - p.r); o.dist = .3 + p.r * .8; o.stroke = true;
+      o.zone = p.r > .72 ? 2 : p.r > .2 ? 1 : 0; if (o.zone === 1) o.inner = clamp((.45 - p.r) * 2.4, 0, 1);
+    }
+  };
+
+  // ---------- the jellyfish: a pulsing bell, four frilled arms, long trailing threads ----------
+  function buildJelly(step) {
+    const pts = [];
+    const add = (who, part, nq, nr, extra) => { for (let i = 0; i < nq; i++) for (let j = 0; j < nr; j++) pts.push({ who, part, q: nq > 1 ? i / (nq - 1) : 0, r: j / (nr - 1), ...extra(i) }); };
+    const n = v => Math.max(2, Math.round(v / step));
+    for (const who of [0, 1]) {                                     // one large, one small behind it
+      const d = who ? 2 : 1;
+      add(who, 0, n(150 / d), n(64 / d), () => ({}));                                                  // bell
+      for (let k = 0; k < 4; k++) add(who, 1, n(9 / d), n(110 / d), () => ({ k }));                     // arms
+      for (let k = 0; k < 22; k++) add(who, 2, 1, n(120 / d), () => ({ k, q: k / 22 }));                // threads
+    }
+    return pts;
+  }
+  const jellyModels = new Map();
+  function jellyPlace(p, t, out, ahead) {
+    const beat = t / T * TAU, ph = beat * 7 + p.who * 2.1;
+    const squeeze = d => Math.pow(.5 + .5 * Math.sin(ph - d), 1.6);
+    const r = ahead ? p.r + .03 : p.r;
+    let x, y, z;
+    if (p.part === 0) {
+      const th = p.q * TAU, c = squeeze(r * .9), a = r * 1.62, R = .56 * Math.sin(Math.min(a, 1.5)) * (1 - .2 * c * r) - Math.max(0, a - 1.5) * .25;
+      x = Math.cos(th) * R; z = Math.sin(th) * R;
+      y = .42 + .4 * Math.cos(a) * (1 + .2 * c) + .03 * Math.sin(th * 16) * Math.pow(r, 8);
+    } else {
+      const c = squeeze(.9 + r * 3.2);
+      if (p.part === 1) {
+        const th = p.k / 4 * TAU + .5 + Math.sin(beat * 2 - r * 2) * .5, wide = (p.q - .5) * .2 * (1 - .6 * r), far = .07 + .12 * Math.sin(r * 2.6) * (1 - .35 * c);
+        const curl = th + Math.PI / 2, ruffle = .045 * Math.sin(r * 34 - beat * 14 + p.q * 4) * Math.abs(p.q - .5) * 2;
+        x = Math.cos(th) * (far + ruffle) + Math.cos(curl) * wide + .07 * r * Math.sin(beat * 4 - r * 5 + p.k);
+        z = Math.sin(th) * (far + ruffle) + Math.sin(curl) * wide + .07 * r * Math.cos(beat * 3 - r * 4 + p.k);
+        y = .46 - r * .98 + .05 * c * r;
+      } else {
+        const th = p.k / 22 * TAU, R = .5 * (1 - .2 * squeeze(.9)) * (1 - .45 * Math.sin(r * 2) * (1 - c * .6)) + .05 * r * Math.sin(r * 9 - beat * 9 + p.k);
+        x = Math.cos(th) * R + .1 * r * r * Math.sin(beat * 3 - r * 6 + p.k * .7);
+        z = Math.sin(th) * R + .1 * r * r * Math.cos(beat * 2 - r * 5 + p.k);
+        y = .46 - r * (1 + .28 * Math.sin(p.k * 5.3)) + .09 * c * r;
+      }
+    }
+    const lift = .07 * Math.sin(ph - 1.6);
+    if (p.who) { x = x * .42 + .5 + .06 * Math.sin(beat * 2); y = y * .42 + .62 + .08 * Math.sin(beat + 2); z = z * .42 - .3; }
+    else { x += -.08 + .1 * Math.sin(beat); y += .05 + .1 * Math.sin(beat * 2); }
+    out[0] = x; out[1] = y + lift - .1 * p.who; out[2] = z;
+  }
+  function jellyShade(p, t, beat, cy, sy, o) {
+    o.inner = 0; o.boost = 1;
+    if (p.part === 0) {
+      const th = p.q * TAU, a = p.r * 1.62, facing = Math.abs(Math.sin(a) * (-Math.cos(th) * sy + Math.sin(th) * cy));
+      o.lum = .26 + .66 * Math.pow(1 - facing, 1.5) + .2 * Math.pow(Math.abs(Math.cos(th * 8)), 6) * p.r + (p.r > .94 ? .4 : 0);
+      if (p.r > .24 && p.r < .5 && Math.abs(Math.sin(th * 2)) > .8) { o.lum = .95; o.boost = 2; }                   // the four rings seen through the top
+      o.alpha = .55 + .5 * (1 - facing); o.dist = p.r * .55; o.stroke = true;
+      o.zone = p.r > .9 ? 2 : p.r > .45 ? 1 : 0;
+    } else if (p.part === 1) {
+      o.lum = .34 + .36 * Math.abs(p.q - .5) * 2 + .18 * Math.sin(p.r * 26 - beat * 12); o.alpha = .7; o.dist = .35 + p.r * .5; o.zone = p.r > .7 ? 2 : 1; o.stroke = true;
+    } else {
+      o.lum = .6 + .24 * Math.sin(p.r * 30 - beat * 16 + p.k) - .14 * p.r; o.alpha = 1.1; o.dist = .55 + p.r * .9; o.zone = p.r > .55 ? 2 : 1; o.stroke = true;
+    }
+  }
+
+  // ---------- butterflies: five, each flapping and wandering on its own loop ----------
+  //          size  centre x, y, z     wander x, y   turns x, y   start
+  const FLOCK = [[1,    -.12, .08, .1,    .22, .2,     1, 2,        0],
+                 [.66,   .42, .62, -.1,   .14, .16,    2, 1,        1.7],
+                 [.56,  -.45, .66, -.25,  .12, .2,     1, 3,        3.9],
+                 [.5,    .48, -.42, -.2,  .14, .18,    2, 3,        5.1],
+                 [.72,  -.36, -.6, 0,     .2, .12,     1, 2,        2.8]];
+  function buildFlock(step) {
+    const pts = [];
+    FLOCK.forEach((f, who) => {
+      const n = v => Math.max(2, Math.round(v * Math.sqrt(f[0]) / step));
+      for (const side of [-1, 1]) for (const wing of [0, 1]) {
+        const nq = n(wing ? 50 : 62), nr = n(32);
+        for (let i = 0; i < nq; i++) for (let j = 0; j < nr; j++) pts.push({ who, side, part: wing, q: i / (nq - 1), r: Math.sqrt((j + rnd(i * 71 + j) * .8) / nr) });
+      }
+      for (let i = 0; i < n(40); i++) for (let k = -1; k <= 1; k++) pts.push({ who, side: k, part: 2, q: 0, r: i / (n(40) - 1) });    // body
+      for (const side of [-1, 1]) for (let i = 0; i < n(26); i++) pts.push({ who, side, part: 3, q: 0, r: i / (n(26) - 1) });         // feelers
+    });
+    return pts;
+  }
+  const flockModels = new Map();
+  function flockPlace(p, t, out, ahead) {
+    const [big, cx, cy, cz, ax, ay, nx, ny, start] = FLOCK[p.who], beat = t / T * TAU, r = ahead ? p.r + .04 : p.r;
+    const flap = beat * (26 + p.who * 3) + start * 2, lift = .2 + .95 * Math.sin(flap - (p.part === 1 ? .5 : 0));   // hind wings trail a little
+    let span = 0, fwd = 0, up = 0;
+    if (p.part < 2) {
+      // outline of each wing, as how far it reaches in every direction from the shoulder
+      const q = p.q, ang = p.part ? -1.45 + q * 1.6 : .02 + q * 1.2;
+      const reach = p.part ? .34 * (.72 + .28 * Math.sin(q * Math.PI)) * (1 + .05 * Math.sin(q * 38)) + .07 * Math.exp(-Math.pow((q - .2) * 14, 2))
+                           : .5 * (.6 + .4 * Math.pow(q, .7)) * (1 - .18 * Math.pow(Math.abs(q - .72) * 2.4, 2)) * (1 + .02 * Math.sin(q * 46));
+      const out2 = Math.cos(ang) * r * reach;
+      span = p.side * (.025 + out2 * Math.cos(lift)); up = out2 * Math.sin(lift); fwd = Math.sin(ang) * r * reach + (p.part ? -.03 : .03);
+    } else if (p.part === 2) { fwd = .13 - r * .36; span = p.side * .022 * Math.sin(Math.PI * clamp(r * .9 + .05, 0, 1)); up = .02; }
+    else { fwd = .13 + r * .2; span = p.side * (.015 + .11 * r * r); up = .02 + .03 * r; }
+    // where it is, and which way it is heading
+    const wx = beat * nx + start, wy = beat * ny + start * 2;
+    const vx = ax * nx * Math.cos(wx), turn = clamp(-vx * 1.5, -.8, .8) + .12 * Math.sin(beat * 3 + start);
+    const c = Math.cos(turn), s = Math.sin(turn), x = span * c - fwd * s, y = span * s + fwd * c;
+    out[0] = cx + ax * Math.sin(wx) + x * big;
+    out[1] = cy + ay * Math.sin(wy) + (y * .86 + up * .5) * big - .025 * big * Math.sin(flap);          // seen from a little above
+    out[2] = cz + (up * .86 - y * .5) * big * .6;
+  }
+  function flockShade(p, t, beat, cy, sy, o) {
+    o.inner = 0; o.boost = 1; o.stroke = p.part !== 2; o.dist = FLOCK[p.who][8] * .12 + p.r * .7;
+    if (p.part < 2) {
+      const vein = Math.pow(Math.abs(Math.cos(p.q * Math.PI * (p.part ? 7 : 8))), 14), edge = p.r > .84;
+      o.lum = edge ? (Math.abs(Math.sin(p.q * 34)) > .93 && p.r < .95 ? 1 : .2 + (p.r > .96 ? .55 : 0)) : .3 + .5 * vein + .26 * Math.exp(-Math.pow((p.r - .6) * 9, 2));
+      o.alpha = 1.1; o.zone = edge ? 2 : p.r > .42 ? 1 : 0;
+    } else { o.lum = p.part === 2 ? .85 : .42; o.alpha = 1.4; o.zone = 2; o.boost = 3; }
+  }
+
+  const CREATURES = {
+    butterfly: {
+      view: (t, beat) => ({ yaw: .12 * Math.sin(beat), ox: 0, oy: 0, shift: 0, scale: .5 }),
+      points: step => { if (!flockModels.has(step)) flockModels.set(step, buildFlock(step)); return flockModels.get(step); }, place: flockPlace, shade: flockShade
+    },
+    fish: {
+      // it faces right, turns through us to face left, and later turns home
+      view: (t, beat) => ({ yaw: .42 + Math.PI * (ease((t - 5.6) / 2.4) - ease((t - 11.2) / 2.4)) * .76 + .16 * Math.sin(beat * 2), ox: .14 * Math.sin(beat), oy: .1 * Math.sin(beat * 2 + 1), shift: .34, scale: .39 }),
+      points: model, place: (p, t, out, ahead) => place(p, t, ahead ? 1.04 : 1, out), shade: fishShade
+    },
+    jelly: {
+      view: (t, beat) => ({ yaw: .5 * Math.sin(beat), ox: 0, oy: -.08, shift: 0, scale: .54 }),
+      points: step => { if (!jellyModels.has(step)) jellyModels.set(step, buildJelly(step)); return jellyModels.get(step); }, place: jellyPlace, shade: jellyShade
+    }
+  };
+
   const masks = new Map(), pen = canvas(), pc = pen.getContext('2d', { willReadFrequently: true });
   function glyph(ch, cw, chh) {                                // each character once, as a small mask of how much ink per pixel
     const key = ch + cw.toFixed(2); let g = masks.get(key);
@@ -78,51 +219,41 @@
   }
   // mode: 'colour' | a hex colour for a plain one-colour version
   const big = canvas();
-  function draw(ctx, W, H, t, mode, bg, size = 1) {
+  function draw(ctx, W, H, t, mode, bg, size = 1, what = 'fish') {
     const k = Math.min(720 / Math.min(W, H), 1280 / Math.max(W, H));                // draw large frames smaller and enlarge: same characters, far less work
-    if (W <= 800 && H <= 1280) return render(ctx, W, H, t, mode, bg, size);
+    if (W <= 800 && H <= 1280) return render(ctx, W, H, t, mode, bg, size, what);
     big.width = Math.round(W * k); big.height = Math.round(H * k);
-    render(big.getContext('2d'), big.width, big.height, t, mode, bg, size); ctx.drawImage(big, 0, 0, W, H);
+    render(big.getContext('2d'), big.width, big.height, t, mode, bg, size, what); ctx.drawImage(big, 0, 0, W, H);
   }
-  function render(ctx, W, H, t, mode, bg, size) {
+  function render(ctx, W, H, t, mode, bg, size, what) {
     t = ((t % T) + T) % T;
     const tiny = W < 200, short = Math.min(W, H), cw = short / (tiny ? 48 : 118) , chh = cw * 1.5, cols = Math.ceil(W / cw), rows = Math.ceil(H / chh), n = cols * rows;
     const [W8, L, C, DX, DY, cover] = buffers(n);
-    // swimming path: it faces right, turns through us to face left, and later turns home
-    const beat = t / T * TAU, turn = Math.PI * (ease((t - 5.6) / 2.4) - ease((t - 11.2) / 2.4)), yaw = .42 + turn * .76 + .16 * Math.sin(beat * 2);
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), ox = .14 * Math.sin(beat), oy = .1 * Math.sin(beat * 2 + 1);
-    const S = short * .39 * size, mx = W / 2, my = H / 2;
+    const beat = t / T * TAU, creature = CREATURES[what] || CREATURES.fish, view = creature.view(t, beat);
+    const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
+    const S = short * view.scale * size, mx = W / 2, my = H / 2;
     const a = [0, 0, 0], b = [0, 0, 0];
-    const project = (v, o) => { const x = v[0] + .34, X = x * cy + v[2] * sy + ox, Z = -x * sy + v[2] * cy, k = 3 / (3 - Z); o[0] = mx + X * S * k; o[1] = my - (v[1] + oy) * S * k; o[2] = Z; };
-    const s0 = [0, 0, 0], s1 = [0, 0, 0], pts = model(tiny ? 3 : short <= 600 ? 1.15 : 1), phase = t / (T / PALETTES.length);
+    const project = (v, o) => { const x = v[0] + view.shift, X = x * cy + v[2] * sy + view.ox, Z = -x * sy + v[2] * cy, k = 3 / (3 - Z); o[0] = mx + X * S * k; o[1] = my - (v[1] + view.oy) * S * k; o[2] = Z; };
+    const s0 = [0, 0, 0], s1 = [0, 0, 0], phase = t / (T / PALETTES.length);
+    const pts = creature.points(tiny ? 3 : short <= 600 ? 1.15 : 1), info = {};
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
-      place(p, t, 1, a); project(a, s0);
-      const sx = s0[0], sy_ = s0[1];
-      const gx = sx / cw | 0, gy = sy_ / chh | 0; if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
+      creature.place(p, t, a); project(a, s0);
+      const gx = s0[0] / cw | 0, gy = s0[1] / chh | 0; if (gx < 0 || gy < 0 || gx >= cols || gy >= rows) continue;
       const q = gy * cols + gx;
       // light, texture and which way the stroke runs
-      let lum, alpha, dx = 1, dy = 0, dist;
-      if (p.part === 0) {
-        const nz = -Math.cos(p.th) * 0 + Math.sin(p.th) * cy - 0, facing = Math.abs(Math.sin(p.th) * cy) * .6 + .4 * Math.max(0, Math.cos(p.th));
-        lum = .3 + .65 * facing + .12 * Math.sin(p.u * 70) * Math.sin(p.th * 14); alpha = 1.6; dist = p.u * .5;
-        if (p.u > .1 && p.u < .14 && Math.abs(Math.abs(p.th - Math.PI) - 2.05) < .16) lum = 1.25;   // eye
-        if (Math.abs(p.u - .25) < .012) lum *= .45;                                                   // gill line
-      } else {
-        const rays = p.part === 1 ? 34 : 24, vein = Math.pow(Math.abs(Math.sin(p.q * rays + p.r * 1.3)), .6);
-        lum = (.16 + .56 * vein) * (1 - .2 * p.r) + (p.r > .91 ? .34 : 0) + .16 * Math.sin(p.r * 9 - beat * 10 + p.q * 5);
-        alpha = p.part >= 4 ? .9 : .5 + .2 * (1 - p.r); dist = .3 + p.r * .8;
-        place(p, t, 1.04, b); project(b, s1); dx = s1[0] - s0[0]; dy = s1[1] - s0[1];
-      }
-      const w = alpha * Math.exp(s0[2] * 2.6) * (p.part ? 1 : 3);            // the body reads through its own fins
+      creature.shade(p, t, beat, cy, sy, info);
+      const { lum, alpha, dist, zone, inner } = info;
+      let dx = 1, dy = 0;
+      if (info.stroke) { creature.place(p, t, b, true); project(b, s1); dx = s1[0] - s0[0]; dy = s1[1] - s0[1]; }
+      const w = alpha * Math.exp(s0[2] * 2.6) * info.boost;
       const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
       // which palette has reached this point
       const at = phase - dist * .42, idx = ((Math.floor(at) % 6) + 6) % 6, front = at - Math.floor(at);
       const pal = PALETTES[idx], old = PALETTES[(idx + 5) % 6], mixIn = ease(front / .18);
-      const zone = p.part === 0 ? 0 : p.r > .72 ? 2 : p.r > .2 ? 1 : 0;
       for (let c = 0; c < 3; c++) {
         let v = old[zone][c] + (pal[zone][c] - old[zone][c]) * mixIn;
-        if (zone === 1) v += (pal[0][c] - v) * clamp((.45 - p.r) * 2.4, 0, 1);
+        if (inner) v += (pal[0][c] - v) * inner;
         if (front < .09) v += (255 - v) * .6 * (1 - front / .09);              // the crest of the colour wave
         C[q * 3 + c] += v * w;
       }

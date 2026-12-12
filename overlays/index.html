@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>overlays · guruthlesss</title>
-<meta name="description" content="A fish made of characters, to lay over your videos. Download a looping clip in colour, white or black.">
+<meta name="description" content="A fish, a jellyfish and butterflies made of characters, to lay over your videos. Download a looping clip in colour, white or black.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,6 +19,7 @@
 <h1 aria-label="overlays"><span>overlays</span></h1>
 <main class="studio">
   <aside class="side">
+    <div class="blk"><div class="cap">creature</div><div class="chips" id="whats"></div></div>
     <div class="blk"><div class="cap">colour</div><div class="chips" id="colors"></div><p class="cap" id="how" style="margin:10px 0 0"></p></div>
     <div class="blk"><div class="cap">frame</div><div class="chips" id="frames"></div></div>
     <div class="blk"><div class="row"><label for="size">size</label><output id="sizeO">1.00×</output></div><input id="size" type="range" min="0.6" max="1.6" step="0.05" value="1"></div>
@@ -29,7 +30,7 @@
     <div class="blk"><div class="cap">try it on your own clip first</div>
       <label class="btn" data-cur="pick"><span id="underL">put my photo or video under it</span><span>+</span><input id="file" type="file" accept="image/*,video/*" hidden></label>
       <p class="cap" style="margin:8px 0 0">preview only. the download stays a clean overlay.</p></div>
-    <div class="blk"><a class="cap" href="https://www.instagram.com/dwcminh.ascii/" target="_blank" rel="noopener">silk fish inspired by @dwcminh.ascii ↗</a></div>
+    <div class="blk"><a class="cap" href="https://www.instagram.com/dwcminh.ascii/" target="_blank" rel="noopener">character creatures inspired by @dwcminh.ascii ↗</a></div>
   </aside>
   <section class="stage">
     <div class="view" id="view" data-cur="pic"><canvas id="out"></canvas></div>
@@ -44,11 +45,13 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id), view = $('view'), out = $('out');
-  let frame = '9:16', color = 'colour', size = 1, under = null, job = null, msgT = 0, seen = true;
+  const names = { fish: 'silk-fish', jelly: 'jellyfish', butterfly: 'butterflies' };
+  let what = 'fish', frame = '9:16', color = 'colour', size = 1, under = null, job = null, msgT = 0, seen = true;
   const look = () => color === 'colour' ? { mode: 'colour', bg: '#000000' } : color === 'white' ? { mode: '#ffffff', bg: '#000000' } : { mode: '#000000', bg: '#ffffff' };
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
   const how = () => $('how').textContent = color !== 'black' ? 'in your editor set the blend mode to lighten or screen: the black disappears.' : 'in your editor set the blend mode to darken or multiply: the white disappears.';
   const fit = () => { [out.width, out.height] = Tool.size(Tool.FRAMES[frame], 540); view.style.setProperty('--ar', Tool.FRAMES[frame]); };
+  Tool.chips($('whats'), [['fish', 'silk fish'], ['jelly', 'jellyfish'], ['butterfly', 'butterflies']], what, v => { what = v; });
   Tool.chips($('colors'), [['colour', 'colour on black'], ['white', 'white on black'], ['black', 'black on white']], color, v => { color = v; how(); });
   Tool.chips($('frames'), [['9:16', '9:16'], ['4:3', '4:3'], ['16:9', '16:9'], ['1:1', '1:1']], frame, v => { frame = v; fit(); });
   $('size').oninput = () => { size = +$('size').value; $('sizeO').textContent = size.toFixed(2) + '×'; };
@@ -69,7 +72,7 @@
     requestAnimationFrame(loop);
     if (busy || job || document.hidden || !seen || now - last < 31) return;
     busy = true; last = now;
-    Fish.frame({ t: now / 1000, W: out.width, H: out.height, size, ...look() }).then(b => {
+    Fish.frame({ t: now / 1000, W: out.width, H: out.height, size, what, ...look() }).then(b => {
       const W = out.width, H = out.height;
       if (under) {
         const w = under.videoWidth || under.width, h = under.videoHeight || under.height, s = Math.max(W / w, H / h);
@@ -79,14 +82,14 @@
     });
   };
   $('save').onclick = async () => {
-    const [W, H] = Tool.size(Tool.FRAMES[frame], 1080), b = await Fish.frame({ t: 4.4, W, H, size, blob: false, ...look() });
-    fish.width = W; fish.height = H; fish.getContext('2d').drawImage(b, 0, 0); Tool.hit('export-overlay-png'); Tool.download(await Tool.png(fish), 'silk-fish.png'); say('saved');
+    const [W, H] = Tool.size(Tool.FRAMES[frame], 1080), b = await Fish.frame({ t: 4.4, W, H, size, what, blob: false, ...look() });
+    fish.width = W; fish.height = H; fish.getContext('2d').drawImage(b, 0, 0); Tool.hit('export-overlay-png'); Tool.download(await Tool.png(fish), names[what] + '.png'); say('saved');
   };
   // the video is made in two steps so it is never choppy: draw every frame first, then record them at a steady 30 a second
   const label = () => $('vidL').textContent = 'download video (16s loop)';
   $('vid').onclick = async () => {
     if (job) { job.stop = true; if (job.rec) job.rec.cancel(); return; }
-    const me = job = { stop: false }, [W, H] = Tool.size(Tool.FRAMES[frame], 720), opts = { W, H, size, blob: true, ...look() }, frames = [], total = Betta.T * 30;
+    const me = job = { stop: false }, [W, H] = Tool.size(Tool.FRAMES[frame], 720), opts = { W, H, size, what, blob: true, ...look() }, name = names[what], frames = [], total = Betta.T * 30;
     for (let i = 0; i < total && !me.stop; i++) {
       frames.push(await Fish.frame({ t: i / 30, ...opts }));
       if (i % 6 === 0) { $('vidL').textContent = 'preparing ' + Math.round(i / total * 100) + '% · tap to cancel'; }
@@ -105,7 +108,7 @@
       else {
         $('vidL').textContent = 'saving… tap to cancel'; say('saving 16s. keep this tab open', Betta.T * 1000);
         const got = await me.rec.done;
-        if (got) { Tool.hit('export-overlay-video'); Tool.download(got.blob, 'silk-fish.' + got.ext); say('saved'); } else say('cancelled');
+        if (got) { Tool.hit('export-overlay-video'); Tool.download(got.blob, name + '.' + got.ext); say('saved'); } else say('cancelled');
       }
     } else say('cancelled');
     job = null; label();

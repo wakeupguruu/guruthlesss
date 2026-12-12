@@ -8,7 +8,7 @@
     worker.onerror = () => { worker = null; waiting.forEach(w => direct(w.job).then(w.ok)); waiting.clear(); };
   }
   function direct(j) {                                         // older browsers: draw on the page itself
-    const c = document.createElement('canvas'); c.width = j.W; c.height = j.H; Betta.draw(c.getContext('2d'), j.W, j.H, j.t, j.mode, j.bg, j.size);
+    const c = document.createElement('canvas'); c.width = j.W; c.height = j.H; Betta.draw(c.getContext('2d'), j.W, j.H, j.t, j.mode, j.bg, j.size, j.what);
     return j.blob ? new Promise(r => c.toBlob(r, 'image/jpeg', .92)) : Promise.resolve(c);
   }
   function frame(job) {
