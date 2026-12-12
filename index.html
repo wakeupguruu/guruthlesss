@@ -98,6 +98,18 @@
   cards.forEach(c => { c.addEventListener('mouseenter', () => open(c)); c.addEventListener('focus', () => open(c)); });
   shelf.addEventListener('mouseleave', () => open(cards[0]));
 
+  // touch (phones, tablets): the first tap only opens a card, the second tap on the open card goes in.
+  // pointerdown comes before the emulated mouse events, so it tells us whether the card was already open when the finger landed.
+  let tapKind = '', wasOn = false;
+  addEventListener('pointerdown', e => {
+    tapKind = e.pointerType; const c = e.target.closest && e.target.closest('.card'); wasOn = !!c && c.classList.contains('on');
+  }, true);
+  // on window in the capture phase, so it runs before the page-change wave sees the click
+  addEventListener('click', e => {
+    const c = e.target.closest && e.target.closest('.card'); if (!c || tapKind === 'mouse' || tapKind === '') return;
+    if (!wasOn) { e.preventDefault(); clearTimeout(timer); cards.forEach(x => x.classList.toggle('on', x === c)); }
+  }, true);
+
   // ---- the live card: four pre-rendered posters that crossfade. nothing is redrawn per frame, so it stays light.
   const art = document.getElementById('art'), cvs = [];
   Promise.all(Mosaic.samples.map(p => Mosaic.makeSample(p))).then(bmps => {
