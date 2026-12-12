@@ -66,7 +66,7 @@
   document.addEventListener('mouseenter', () => seen && root.classList.add('cur-on'));
 
   // trail: tiles on a hexagon grid. a tile appears when the pointer enters its cell and vanishes (no fade) after LIFE.
-  const R = 17, LIFE = 520, SQ3 = Math.sqrt(3), tiles = new Map();
+  const R = 17, LIFE = 520, MAXT = 14, SQ3 = Math.sqrt(3), tiles = new Map();
   function cellAt(px, py) {
     const q = (SQ3 / 3 * px - py / 3) / R, r = (2 / 3 * py) / R, s3 = -q - r;
     let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s3);
@@ -76,7 +76,8 @@
   }
   function mark(px, py) {
     const [q, r] = cellAt(px, py), k = q + ',' + r;
-    tiles.set(k, { q, r, t: performance.now() });          // re-entering a cell restarts its clock
+    tiles.delete(k); tiles.set(k, { q, r, t: performance.now() });   // re-entering a cell restarts its clock and makes it the newest
+    while (tiles.size > MAXT) tiles.delete(tiles.keys().next().value);  // a long trail loses its oldest tiles at once; a short one just waits out LIFE
     if (!running) { running = true; requestAnimationFrame(draw); }
   }
   function draw(now) {
