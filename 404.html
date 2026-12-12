@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>404 · guruthlesss</title>
 <meta name="robots" content="noindex">
+<link rel="icon" type="image/png" id="fav" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -85,6 +86,7 @@
   // the home link must work from any depth. on github pages project sites the site root is /repo/, otherwise /
   const root = location.hostname.endsWith('github.io') ? '/' + (location.pathname.split('/')[1] || '') + '/' : '/';
   document.getElementById('home').href = document.getElementById('home2').href = root.replace('//', '/');
+  document.getElementById('fav').href = root.replace('//', '/') + 'favicon.png';
 
   const $ = id => document.getElementById(id);
   const cv = $('cv'), g = cv.getContext('2d'), box = $('box'), over = $('over');
