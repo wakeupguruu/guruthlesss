@@ -23,7 +23,9 @@
     <div class="blk"><div class="cap">colour</div><div class="chips" id="colors"></div></div>
     <div class="blk"><div class="cap">frame</div><div class="chips" id="frames"></div></div>
     <div class="blk">
-      <div class="row"><label for="cols">detail</label><output id="colsO"></output></div><input id="cols" type="range" min="30" max="220" step="2" value="100">
+      <div class="row"><label for="cols">detail</label><output id="colsO"></output></div><input id="cols" type="range" min="30" max="220" step="2" value="220">
+      <div class="row"><label for="exp">exposure</label><output id="expO"></output></div><input id="exp" type="range" min="-2" max="2" step="0.1" value="0">
+      <div class="row"><label for="lift">brightness</label><output id="liftO"></output></div><input id="lift" type="range" min="-0.4" max="0.4" step="0.02" value="0">
       <div class="row"><label for="con">contrast</label><output id="conO"></output></div><input id="con" type="range" min="0.6" max="2.4" step="0.05" value="1.3">
       <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
     </div>
@@ -53,28 +55,27 @@
   const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
   const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const COLORS = { ink: ['#0a0a0a', '#fafaf8'], white: ['#ffffff', '#000000'], green: ['#53ff7a', '#020803'], match: ['photo', '#000000'] };
-  const st = { set: 'classic', color: 'ink', frame: 'own', text: '', cols: 100, con: 1.3, zoom: 1, pan: { x: .5, y: .5 } };
+  const st = { set: 'detail', color: 'match', frame: 'own', text: '', cols: 220, con: 1.3, lift: 0, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
   let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, audioCtx = null, audioDest = null, url = '', msgT = 0;
-  const poke = { x: 0, y: 0, k: 0 };
   let last = 0;
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
   const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
   const isVid = () => src && src.tagName === 'VIDEO';
-  const opts = withPoke => ({ cols: st.cols, set: st.set, text: st.text, fg: COLORS[st.color][0], bg: COLORS[st.color][1], contrast: st.con, zoom: st.zoom, pan: st.pan, poke: withPoke ? poke : null });
+  const opts = () => ({ cols: st.cols, set: st.set, text: st.text, fg: COLORS[st.color][0], bg: COLORS[st.color][1], contrast: st.con, lift: st.lift, exposure: st.exp, zoom: st.zoom, pan: st.pan });
   function paint() {
     if (!src) return;
     const a = ar(), [W, H] = Tool.size(a, touch ? 540 : 720);
     if (out.width !== W || out.height !== H) { out.width = W; out.height = H; view.style.setProperty('--ar', a.toFixed(4)); }
-    Ascii.draw(g, W, H, src, sw, sh, opts(true));
+    Ascii.draw(g, W, H, src, sw, sh, opts());
   }
   function loop() {
     raf = 0; if (!src) return;
     const now = performance.now(); if (now - last < (Tool.busy ? 90 : 0)) { raf = requestAnimationFrame(loop); return; } last = now;
-    paint(); poke.k *= .92;
-    if (isVid() || poke.k > .01) raf = requestAnimationFrame(loop);
+    paint();
+    if (isVid()) raf = requestAnimationFrame(loop);
   }
   const redraw = () => { if (!raf) raf = requestAnimationFrame(loop); };
-  const labels = () => { $('colsO').textContent = st.cols; $('conO').textContent = (+st.con).toFixed(2); $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
+  const labels = () => { $('expO').textContent = (st.exp > 0 ? '+' : '') + (+st.exp).toFixed(1); $('liftO').textContent = (st.lift > 0 ? '+' : '') + Math.round(st.lift * 100); $('colsO').textContent = st.cols; $('conO').textContent = (+st.con).toFixed(2); $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
 
   Tool.chips($('sets'), Object.entries(Ascii.SETS).map(([k, v]) => [k, v.label]), st.set, v => {
     st.set = v; const own = v === 'mine' || v === 'word'; $('text').hidden = !own;
@@ -85,7 +86,7 @@
   $('text').addEventListener('input', () => { st.text = $('text').value; redraw(); });
   Tool.chips($('colors'), [['ink', 'black on white'], ['white', 'white on black'], ['green', 'terminal'], ['match', 'match colours']], st.color, v => { st.color = v; redraw(); });
   Tool.chips($('frames'), [['own', 'original'], ['9:16', '9:16'], ['4:3', '4:3'], ['16:9', '16:9'], ['1:1', '1:1']], st.frame, v => { st.frame = v; redraw(); });
-  [['cols', 'cols'], ['con', 'con'], ['zoom', 'zoom']].forEach(([id, k]) => $(id).addEventListener('input', () => { st[k] = +$(id).value; labels(); redraw(); }));
+  [['cols', 'cols'], ['lift', 'lift'], ['exp', 'exp'], ['con', 'con'], ['zoom', 'zoom']].forEach(([id, k]) => $(id).addEventListener('input', () => { st[k] = +$(id).value; labels(); redraw(); }));
 
   function stopSource() {
     if (rec) rec.cancel();
@@ -100,7 +101,7 @@
     ['save', 'copy', 'again'].forEach(i => $(i).disabled = false);
     $('vid').hidden = $('vid').disabled = !isVid(); $('saveL').textContent = isVid() ? 'save this frame' : 'download png';
     $('vidL').textContent = stream ? 'record video' : 'download video';
-    $('hint').textContent = touch ? 'drag to move · tap to scatter' : 'drag to move · scroll to zoom · hover to scatter';
+    $('hint').textContent = touch ? 'drag to move' : 'drag to move · scroll to zoom';
     redraw();
   }
   async function video(v) {
@@ -139,31 +140,31 @@
   };
   $('again').onclick = () => { stopSource(); view.hidden = true; $('drop').hidden = $('starts').hidden = false; $('file').value = ''; $('hint').textContent = ''; $('vid').hidden = true; ['save', 'copy', 'again'].forEach(i => $(i).disabled = true); };
 
-  // drag moves the picture inside the frame; the pointer also pushes characters aside (preview only, never in the download)
+  // drag moves the picture inside the frame
   let drag = null;
-  const at = e => { const r = view.getBoundingClientRect(); poke.x = (e.clientX - r.left) / r.width; poke.y = (e.clientY - r.top) / r.height; poke.k = 1; redraw(); };
-  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, p: { ...st.pan } }; at(e); });
+  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, p: { ...st.pan } }; });
   view.addEventListener('pointermove', e => {
-    at(e); if (!drag || !src) return;
+    if (!drag || !src) return;
     const r = view.getBoundingClientRect(), a = ar(), s = Math.max(a / sw, 1 / sh) * st.zoom, ox = sw * s - a, oy = sh * s - 1;
     if (ox > 1e-4) st.pan.x = clamp(drag.p.x - (e.clientX - drag.x) / r.width * a / ox, 0, 1);
     if (oy > 1e-4) st.pan.y = clamp(drag.p.y - (e.clientY - drag.y) / r.height / oy, 0, 1);
+    redraw();
   });
   view.addEventListener('pointerup', () => drag = null); view.addEventListener('pointercancel', () => drag = null);
   view.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * Math.exp(-e.deltaY * .0016), 1, 3); $('zoom').value = st.zoom; labels(); redraw(); }, { passive: false });
 
   $('save').onclick = async () => {
     const [W, H] = Tool.size(ar(), 1080), c = document.createElement('canvas'); c.width = W; c.height = H;
-    Ascii.draw(c.getContext('2d'), W, H, src, sw, sh, opts(false)); Tool.hit('export-ascii-png'); Tool.download(await Tool.png(c), 'ascii.png'); say('saved');
+    Ascii.draw(c.getContext('2d'), W, H, src, sw, sh, opts()); Tool.hit('export-ascii-png'); Tool.download(await Tool.png(c), 'ascii.png'); say('saved');
   };
   $('copy').onclick = async () => {                           // the same picture as plain text, for chats and bios
     const cols = Math.min(st.cols, 120), a = ar(), rows = Math.max(4, Math.round(cols / a / 2)), c = document.createElement('canvas'); c.width = cols; c.height = rows;
     const x = c.getContext('2d'), s = Math.max(a / sw, 1 / sh) * st.zoom, vw = a / s, vh = 1 / s; x.drawImage(src, (sw - vw) * st.pan.x, (sh - vh) * st.pan.y, vw, vh, 0, 0, cols, rows);
     const d = x.getImageData(0, 0, cols, rows).data, set = st.set, light = st.color === 'ink';
     const word = set === 'word' ? [...(st.text.replace(/\s/g, '') || 'guruthlesss')] : null;
-    const ramp = [...(set === 'mine' ? ' ' + (st.text.replace(/\s/g, '') || '.:*#') : (Ascii.SETS[set].ramp || ' .:-=+*#%@'))];
+    const up = Ascii.tone(src, d, st.lift, st.exp), ramp = [...(set === 'mine' ? ' ' + (st.text.replace(/\s/g, '') || '.:*#') : (Ascii.SETS[set].ramp || ' .:-=+*#%@'))];
     let n = 0, text = '';
-    for (let j = 0; j < rows; j++) { for (let i = 0; i < cols; i++) { const p = (j * cols + i) * 4; let v = (d[p] * .299 + d[p + 1] * .587 + d[p + 2] * .114) / 255; v = clamp((v - .5) * st.con + .5, 0, 1); const k = light ? 1 - v : v;
+    for (let j = 0; j < rows; j++) { for (let i = 0; i < cols; i++) { const p = (j * cols + i) * 4; const top = Math.max(d[p], d[p + 1], d[p + 2]) / 255; let v = (d[p] * .299 + d[p + 1] * .587 + d[p + 2] * .114) / 255; v = top > 0 ? v * up(top) / top : up(0); v = clamp((v - .5) * st.con + .5, 0, 1); const k = light ? 1 - v : v;
       text += word ? (k < .3 ? ' ' : word[n++ % word.length]) : ramp[Math.min(ramp.length - 1, Math.floor(k * ramp.length))]; } text += '\n'; }
     try { await navigator.clipboard.writeText(text); say('text copied · paste it in a monospace font'); } catch (_) { say('could not copy', 2500); }
   };
@@ -172,7 +173,7 @@
   $('vid').onclick = async () => {
     if (rec) { stream ? rec.stop() : rec.cancel(); return; }
     if (starting) return; starting = true;
-    const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), o = opts(false), v = src, live = !!stream, w = sw, h = sh;
+    const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), o = opts(), v = src, live = !!stream, w = sw, h = sh;
     Tool.progress('getting ready', 0);
     let copy;
     try { copy = await Tool.clone(v); } catch (_) { starting = false; Tool.progress(null); return say('could not read that video', 2600); }

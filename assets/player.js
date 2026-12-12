@@ -41,7 +41,7 @@ window.Player = (after, api) => {
 (() => {
   const typing = t => t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !/^(range|checkbox|radio|button|file)$/.test(t.type));
   const handle = e => {
-    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('.rmask:not([hidden])')) return;
     const b = [...document.querySelectorAll('.player .pp, #vplay')].find(x => x.offsetParent);
     if (!b) return;                                          // nothing to play: space scrolls the page as usual
     e.preventDefault(); e.stopPropagation();                 // so it does not also press the focused button, or a page's own space shortcut
