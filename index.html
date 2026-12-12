@@ -34,6 +34,7 @@
   .card.on .body{opacity:1;transition:opacity .7s var(--ease) .3s}
   .card.live{cursor:pointer}
   .card.live.on{background:var(--ink);color:var(--paper)}
+  .card .art canvas{background:var(--paper)}
   .card:not(.live).on{background:var(--tint)}
   .body h2{font:800 clamp(40px,4.6vw,76px)/.88 var(--sans);letter-spacing:-.045em;text-transform:none;margin-bottom:12px;white-space:nowrap}
   .body>*:not(.art){position:relative;z-index:1}
@@ -78,16 +79,32 @@
       <div><h2>dvd<br>look</h2><span class="go">photo → old tv <i>→</i></span></div>
     </div>
   </a>
-  <div class="card" data-cur="soon" tabindex="0"><span class="no">003</span><span class="lab">grain</span><div class="body"><span>003 / soon</span><div><h2>grain</h2><span>film texture</span></div></div></div>
-  <div class="card" data-cur="soon" tabindex="0"><span class="no">004</span><span class="lab">collage</span><div class="body"><span>004 / soon</span><div><h2>collage</h2><span>cut and paste</span></div></div></div>
-  <div class="card" data-cur="soon" tabindex="0"><span class="no">005</span><span class="lab">glitch</span><div class="body"><span>005 / soon</span><div><h2>glitch</h2><span>slice it up</span></div></div></div>
-  <div class="card" data-cur="soon" tabindex="0"><span class="no">006</span><span class="lab">archive</span><div class="body"><span>006 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
+  <a class="card live" data-cur="open" href="ascii/" aria-label="ascii: turn a photo or video into text art">
+    <span class="no">003</span><span class="lab">ascii</span>
+    <div class="body">
+      <div class="art" id="art3" aria-hidden="true"></div>
+      <span>003 / live</span>
+      <div><h2>ascii</h2><span class="go">photo → text <i>→</i></span></div>
+    </div>
+  </a>
+  <a class="card live" data-cur="open" href="overlays/" aria-label="overlays: text animations for your videos">
+    <span class="no">004</span><span class="lab">overlays</span>
+    <div class="body">
+      <div class="art" id="art5" aria-hidden="true"></div>
+      <span>004 / live</span>
+      <div><h2>over<br>lays</h2><span class="go">for your videos <i>→</i></span></div>
+    </div>
+  </a>
+  <div class="card" data-cur="soon" tabindex="0"><span class="no">005</span><span class="lab">archive</span><div class="body"><span>005 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
 </div>
 
 <div class="foot"><span>© 2026 guruthlesss</span>
 </div>
 
 <script src="assets/engine.js"></script>
+<script src="assets/ascii.js"></script>
+<script src="assets/betta.js"></script>
+<script src="assets/fish.js"></script>
 <script src="assets/cursor.js"></script>
 <script>
 (() => {
@@ -130,6 +147,19 @@
       setInterval(() => { cvs[k].classList.remove('show'); k = (k + 1) % cvs.length; cvs[k].classList.add('show'); }, 4600);
     };
     setTimeout(make, 300);
+  });
+  // ---- the text-art cards: drawn once, redrawn a few times a second only while the card is open
+  const small = (id, paint) => {
+    const c = document.createElement('canvas'); c.width = 360; c.height = 480; c.style.opacity = 1; document.getElementById(id).append(c);
+    const g = c.getContext('2d'), card = c.closest('.card'); paint(g, 0);
+    if (!reduce) setInterval(() => { if (card.classList.contains('on') && !document.hidden && c.getBoundingClientRect().bottom > 0) paint(g, performance.now() / 1000); }, 83);
+  };
+  document.fonts.ready.then(() => {
+    Mosaic.makeSample(Mosaic.samples[2]).then(src => small('art3', g => Ascii.draw(g, 360, 480, src, src.width, src.height, { cols: 44, set: 'classic', fg: '#0a0a0a', bg: '#fafaf8', contrast: 1.4 })));
+    const c = document.createElement('canvas'); c.width = 360; c.height = 480; c.style.opacity = 1; document.getElementById('art5').append(c);
+    const card = c.closest('.card'), look = t => ({ t, mode: 'colour', bg: '#000000', size: 1.05 });
+    Fish.frame({ ...look(4.4), W: 360, H: 480 }).then(b => c.getContext('2d').drawImage(b, 0, 0));
+    if (!reduce) Fish.live(c, look, () => card.classList.contains('on') && c.getBoundingClientRect().bottom > 0);
   });
   // ---- the dvd card: one poster drawn once with the old-tv look
   Mosaic.makeSample(Mosaic.samples[3]).then(src => {

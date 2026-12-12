@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ascii · guruthlesss</title>
+<meta name="description" content="Turn a photo or video into text art. Pick the characters, colours and frame. Runs in your browser; nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/tool.css">
+<script src="../assets/transition.js"></script>
+</head>
+<body>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">003 / ascii</span><span class="hide-s">photo or video → text</span><span>nothing is uploaded</span></div>
+<h1 aria-label="ascii"><span>ascii</span></h1>
+<main class="studio">
+  <aside class="side" id="side">
+    <div class="blk"><div class="cap">characters</div><div class="chips" id="sets"></div><input class="txt" id="text" maxlength="40" autocomplete="off" hidden></div>
+    <div class="blk"><div class="cap">colour</div><div class="chips" id="colors"></div></div>
+    <div class="blk"><div class="cap">frame</div><div class="chips" id="frames"></div></div>
+    <div class="blk">
+      <div class="row"><label for="cols">detail</label><output id="colsO"></output></div><input id="cols" type="range" min="30" max="220" step="2" value="100">
+      <div class="row"><label for="con">contrast</label><output id="conO"></output></div><input id="con" type="range" min="0.6" max="2.4" step="0.05" value="1.3">
+      <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
+    </div>
+    <div class="blk">
+      <button class="btn solid" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
+      <button class="btn" id="vid" disabled hidden><span id="vidL">download video</span><span>↓</span></button>
+      <button class="btn" id="copy" disabled><span>copy as text</span><span>⧉</span></button>
+      <button class="btn" id="again" disabled><span>new photo or video</span><span>+</span></button>
+    </div>
+  </aside>
+  <section class="stage" id="stage">
+    <label class="drop" id="drop" data-cur="drop"><b>drop a photo or video</b><span class="or">or tap to choose · paste works too</span><input id="file" type="file" accept="image/*,video/*"></label>
+    <div class="pair-btns" id="starts"><button class="btn" id="example">try an example</button><button class="btn" id="cam">use camera</button></div>
+    <div class="view" id="view" data-cur="pic" hidden><canvas id="out"></canvas></div>
+    <span class="hint" id="hint"></span><span class="msg" id="msg" role="status" aria-live="polite"></span>
+  </section>
+</main>
+<div class="foot"><span>© 2026 guruthlesss</span></div>
+<script src="../assets/engine.js"></script>
+<script src="../assets/tool.js"></script>
+<script src="../assets/ascii.js"></script>
+<script src="../assets/cursor.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
+  const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const COLORS = { ink: ['#0a0a0a', '#fafaf8'], white: ['#ffffff', '#000000'], green: ['#53ff7a', '#020803'], match: ['photo', '#000000'] };
+  const st = { set: 'classic', color: 'ink', frame: 'own', text: '', cols: 100, con: 1.3, zoom: 1, pan: { x: .5, y: .5 } };
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, audioCtx = null, audioDest = null, url = '', msgT = 0;
+  const poke = { x: 0, y: 0, k: 0 };
+  const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
+  const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
+  const isVid = () => src && src.tagName === 'VIDEO';
+  const opts = withPoke => ({ cols: st.cols, set: st.set, text: st.text, fg: COLORS[st.color][0], bg: COLORS[st.color][1], contrast: st.con, zoom: st.zoom, pan: st.pan, poke: withPoke ? poke : null });
+  function paint() {
+    if (!src) return;
+    const a = ar(), [W, H] = Tool.size(a, touch ? 540 : 720);
+    if (out.width !== W || out.height !== H) { out.width = W; out.height = H; view.style.setProperty('--ar', a.toFixed(4)); }
+    Ascii.draw(g, W, H, src, sw, sh, opts(true));
+  }
+  function loop() {
+    raf = 0; if (!src || rec) return;
+    paint(); poke.k *= .92;
+    if (isVid() || poke.k > .01) raf = requestAnimationFrame(loop);
+  }
+  const redraw = () => { if (!raf && !rec) raf = requestAnimationFrame(loop); };
+  const labels = () => { $('colsO').textContent = st.cols; $('conO').textContent = (+st.con).toFixed(2); $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
+
+  Tool.chips($('sets'), Object.entries(Ascii.SETS).map(([k, v]) => [k, v.label]), st.set, v => {
+    st.set = v; const own = v === 'mine' || v === 'word'; $('text').hidden = !own;
+    $('text').placeholder = v === 'word' ? 'type a name or word' : 'type symbols, lightest first';
+    if (own) { st.text = $('text').value; $('text').focus(); }
+    redraw();
+  });
+  $('text').addEventListener('input', () => { st.text = $('text').value; redraw(); });
+  Tool.chips($('colors'), [['ink', 'black on white'], ['white', 'white on black'], ['green', 'terminal'], ['match', 'match colours']], st.color, v => { st.color = v; redraw(); });
+  Tool.chips($('frames'), [['own', 'original'], ['9:16', '9:16'], ['4:3', '4:3'], ['16:9', '16:9'], ['1:1', '1:1']], st.frame, v => { st.frame = v; redraw(); });
+  [['cols', 'cols'], ['con', 'con'], ['zoom', 'zoom']].forEach(([id, k]) => $(id).addEventListener('input', () => { st[k] = +$(id).value; labels(); redraw(); }));
+
+  function stopSource() {
+    if (rec) rec.cancel();
+    if (isVid()) src.pause();
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (url) { URL.revokeObjectURL(url); url = ''; }
+    cancelAnimationFrame(raf); raf = 0; src = null; audioDest = null;
+  }
+  function show(el, w, h) {
+    src = el; sw = w; sh = h; st.pan = { x: .5, y: .5 };
+    $('drop').hidden = $('starts').hidden = true; view.hidden = false;
+    ['save', 'copy', 'again'].forEach(i => $(i).disabled = false);
+    $('vid').hidden = $('vid').disabled = !isVid(); $('saveL').textContent = isVid() ? 'save this frame' : 'download png';
+    $('vidL').textContent = stream ? 'record video' : 'download video';
+    $('hint').textContent = touch ? 'drag to move · tap to scatter' : 'drag to move · scroll to zoom · hover to scatter';
+    redraw();
+  }
+  async function video(v) {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+    try { await v.play(); } catch (_) { v.muted = true; await v.play().catch(() => {}); }
+    show(v, v.videoWidth, v.videoHeight);
+  }
+  async function open(f) {
+    if (!f) return;
+    const vid = /^video\//.test(f.type);
+    if (!vid && !/^image\//.test(f.type)) return say('that is not a photo or video');
+    try {
+      say('opening…', 4000);
+      if (vid) {
+        stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        try {                                                  // keep the sound for the export, silent in the preview
+          audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); audioDest = audioCtx.createMediaStreamDestination(); audioCtx.createMediaElementSource(v).connect(audioDest);
+        } catch (_) { audioDest = null; v.muted = true; }
+        const keep = audioDest; await video(v); audioDest = keep;
+      } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
+      say('ready', 900);
+    } catch (_) { say('could not open that file', 2500); }
+  }
+  $('file').addEventListener('change', e => open(e.target.files[0]));
+  const stage = $('stage');
+  ['dragenter', 'dragover'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+  stage.addEventListener('drop', e => open(e.dataTransfer.files[0]));
+  addEventListener('paste', e => open([...(e.clipboardData?.files || [])][0]));
+  $('example').onclick = async () => { const b = await Mosaic.makeSample(Mosaic.samples[2]); stopSource(); show(b, b.width, b.height); };
+  $('cam').onclick = async () => {
+    try {
+      stopSource(); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } } });
+      const v = document.createElement('video'); v.srcObject = stream; v.muted = true; v.playsInline = true; await video(v);
+    } catch (_) { say('no camera, or permission was not given', 3000); }
+  };
+  $('again').onclick = () => { stopSource(); view.hidden = true; $('drop').hidden = $('starts').hidden = false; $('file').value = ''; $('hint').textContent = ''; $('vid').hidden = true; ['save', 'copy', 'again'].forEach(i => $(i).disabled = true); };
+
+  // drag moves the picture inside the frame; the pointer also pushes characters aside (preview only, never in the download)
+  let drag = null;
+  const at = e => { const r = view.getBoundingClientRect(); poke.x = (e.clientX - r.left) / r.width; poke.y = (e.clientY - r.top) / r.height; poke.k = 1; redraw(); };
+  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, p: { ...st.pan } }; at(e); });
+  view.addEventListener('pointermove', e => {
+    at(e); if (!drag || !src) return;
+    const r = view.getBoundingClientRect(), a = ar(), s = Math.max(a / sw, 1 / sh) * st.zoom, ox = sw * s - a, oy = sh * s - 1;
+    if (ox > 1e-4) st.pan.x = clamp(drag.p.x - (e.clientX - drag.x) / r.width * a / ox, 0, 1);
+    if (oy > 1e-4) st.pan.y = clamp(drag.p.y - (e.clientY - drag.y) / r.height / oy, 0, 1);
+  });
+  view.addEventListener('pointerup', () => drag = null); view.addEventListener('pointercancel', () => drag = null);
+  view.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * Math.exp(-e.deltaY * .0016), 1, 3); $('zoom').value = st.zoom; labels(); redraw(); }, { passive: false });
+
+  $('save').onclick = async () => {
+    const [W, H] = Tool.size(ar(), 1080), c = document.createElement('canvas'); c.width = W; c.height = H;
+    Ascii.draw(c.getContext('2d'), W, H, src, sw, sh, opts(false)); Tool.hit('export-ascii-png'); Tool.download(await Tool.png(c), 'ascii.png'); say('saved');
+  };
+  $('copy').onclick = async () => {                           // the same picture as plain text, for chats and bios
+    const cols = Math.min(st.cols, 120), a = ar(), rows = Math.max(4, Math.round(cols / a / 2)), c = document.createElement('canvas'); c.width = cols; c.height = rows;
+    const x = c.getContext('2d'), s = Math.max(a / sw, 1 / sh) * st.zoom, vw = a / s, vh = 1 / s; x.drawImage(src, (sw - vw) * st.pan.x, (sh - vh) * st.pan.y, vw, vh, 0, 0, cols, rows);
+    const d = x.getImageData(0, 0, cols, rows).data, set = st.set, light = st.color === 'ink';
+    const word = set === 'word' ? [...(st.text.replace(/\s/g, '') || 'guruthlesss')] : null;
+    const ramp = [...(set === 'mine' ? ' ' + (st.text.replace(/\s/g, '') || '.:*#') : (Ascii.SETS[set].ramp || ' .:-=+*#%@'))];
+    let n = 0, text = '';
+    for (let j = 0; j < rows; j++) { for (let i = 0; i < cols; i++) { const p = (j * cols + i) * 4; let v = (d[p] * .299 + d[p + 1] * .587 + d[p + 2] * .114) / 255; v = clamp((v - .5) * st.con + .5, 0, 1); const k = light ? 1 - v : v;
+      text += word ? (k < .3 ? ' ' : word[n++ % word.length]) : ramp[Math.min(ramp.length - 1, Math.floor(k * ramp.length))]; } text += '\n'; }
+    try { await navigator.clipboard.writeText(text); say('text copied · paste it in a monospace font'); } catch (_) { say('could not copy', 2500); }
+  };
+  $('vid').onclick = async () => {
+    if (rec) { stream ? rec.stop() : rec.cancel(); return; }
+    const [W, H] = Tool.size(ar(), touch ? 720 : 1080), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), o = opts(false), v = src, live = !!stream;
+    if (!live) { v.pause(); v.loop = false; v.currentTime = 0; await new Promise(r => { v.onseeked = r; setTimeout(r, 800); }); v.onseeked = null; }
+    rec = Tool.record(c, () => { Ascii.draw(x, W, H, v, sw, sh, o); Ascii.draw(g, out.width, out.height, v, sw, sh, o); }, 0, !live && audioDest ? audioDest.stream : null);
+    if (!rec) { v.loop = !live; v.play(); return say('this browser cannot record video', 2600); }
+    cancelAnimationFrame(raf); raf = 0;
+    $('vidL').textContent = live ? 'stop and save' : 'recording… tap to cancel';
+    if (!live) { v.onended = () => rec && rec.stop(); await v.play().catch(() => {}); say('recording in real time. keep this tab open', 3500); }
+    const got = await rec.done; rec = null; v.onended = null;
+    $('vidL').textContent = live ? 'record video' : 'download video';
+    if (src === v) { if (!live) { v.loop = true; v.currentTime = 0; v.play().catch(() => {}); } redraw(); }
+    if (!got) return say('cancelled');
+    Tool.hit('export-ascii-video'); Tool.download(got.blob, 'ascii.' + got.ext); say('saved');
+  };
+  labels();
+
+})();
+</script>
+<script data-goatcounter="https://guruthlesss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

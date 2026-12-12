@@ -1,0 +1,47 @@
+/* shared by the ascii, eyes and overlays pages */
+h1{font:800 clamp(64px,13vw,220px)/.8 var(--sans);letter-spacing:-.055em;padding:1.6vw 0 0 .8vw;white-space:nowrap;text-transform:none;overflow:hidden;height:calc(13vw*1.02)}
+h1 span{display:block;transform:translateY(100%);animation:up 1.2s var(--ease) .1s forwards}
+@keyframes up{to{transform:none}}
+[hidden]{display:none!important}
+.studio{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.side{border-right:1px solid var(--ink)}
+.blk{padding:14px 20px;border-bottom:1px solid var(--ink)}
+.blk:last-child{border-bottom:0}
+.cap{color:var(--mute);margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--ink);padding:7px 10px;text-transform:none;transition:background .3s,color .3s;touch-action:manipulation}
+.chips button:hover,.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.txt{width:100%;margin-top:8px;border:1px solid var(--ink);background:none;padding:9px 10px;font:inherit;color:var(--ink);border-radius:0}
+.row{display:flex;justify-content:space-between}
+.row output{color:var(--mute)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-7px;background:var(--ink);border-radius:0}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--ink);border:0;border-radius:0}
+.btn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:11px 14px;border:1px solid var(--ink);transition:background .3s,color .3s;touch-action:manipulation}
+.btn+.btn{margin-top:8px}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn.solid:hover{background:var(--paper);color:var(--ink)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;min-height:480px;min-width:0}
+.view{--maxh:max(420px,calc(100vh - 300px));position:relative;aspect-ratio:var(--ar,.5625);width:min(100%,calc(var(--maxh) * var(--ar,.5625)));touch-action:none}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint,.msg{color:var(--mute);min-height:18px;text-align:center}
+.msg{color:var(--ink)}
+.drop{width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;cursor:pointer;padding:40px 20px;border:1px dashed var(--ink);transition:background .5s}
+.drop:hover,.drop.over{background:var(--tint)}
+.drop b{font:800 clamp(30px,4.4vw,64px)/.9 var(--sans);letter-spacing:-.045em;text-transform:none}
+.drop input{display:none}
+.or{color:var(--mute)}
+.pair-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pair-btns .btn{width:auto;margin:0}
+@media (max-width:860px){
+  h1{font-size:17.6vw;height:calc(17.6vw*1.02);padding-left:4vw}
+  .studio{grid-template-columns:minmax(0,1fr)}
+  .stage{order:-1;padding:14px;min-height:0;border-bottom:1px solid var(--ink)}
+  .side{border-right:0}
+  .view{--maxh:62svh}
+  .chips button{padding:10px 12px}
+}
