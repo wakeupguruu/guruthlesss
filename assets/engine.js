@@ -127,5 +127,21 @@
     return createImageBitmap(c);
   }
 
-  window.Mosaic = { look, fromBitmap, render, cells, makeSample, samples: SAMPLES };
+  // a photo from a phone: if the quick decoder refuses it (some formats and very large shots), try an <img>,
+  // and keep it within what a phone can hold in one canvas
+  async function readPhoto(f) {
+    let pic;
+    try { pic = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+    catch (_) {
+      const url = URL.createObjectURL(f); pic = new Image(); pic.src = url;
+      try { await pic.decode(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    }
+    const w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = Math.min(1, 3200 / Math.max(w, h));
+    if (k === 1 && !(pic instanceof HTMLImageElement)) return pic;
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  window.Mosaic = { readPhoto, look, fromBitmap, render, cells, makeSample, samples: SAMPLES };
 })();

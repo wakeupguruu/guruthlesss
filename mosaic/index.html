@@ -150,7 +150,7 @@
     .quick .btn small,.quick .d-only{display:none}
     .m-only{display:flex}
     .more{max-height:0;overflow:hidden;transition:max-height .75s var(--ease);border-top:0}
-    .side.open .more{max-height:40svh;overflow-y:auto;border-top:1px solid var(--ink);overscroll-behavior:contain}
+    .side.open .more{max-height:32svh;overflow-y:auto;border-top:1px solid var(--ink);overscroll-behavior:contain}
     .more .blk:first-child{border-top:0}
     .sl{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;align-items:center;gap:8px;padding:2px 18px}
     .sl .row{display:contents}
@@ -164,6 +164,9 @@
     .hist button{height:56px;flex-basis:48px}
     .studio.drawer .hist{display:none}
     .d-save{display:none}
+    /* panel open: the picture shrinks to fit above it, and the page gets enough room below to scroll to the rest */
+    .studio.drawer .pair{--maxh:calc(68svh - 170px)}
+    body:has(.studio.drawer){padding-bottom:calc(32svh + 90px + env(safe-area-inset-bottom))}
   }
   .show-s{display:none}
   @media (max-width:760px){.show-s{display:inline}}
@@ -400,9 +403,10 @@
     $('hint').classList.remove('gone'); setTimeout(() => $('hint').classList.add('gone'), 7000);
   }
   async function fromFile(f) {
-    if (!f || !f.type.startsWith('image/')) return;
+    if (!f) return;
+    if (f.type.startsWith('video/')) return say('mosaic takes photos only · dvd look and ascii take videos', 4000);
     say('reading…', 4000);
-    try { await load(await createImageBitmap(f, { imageOrientation: 'from-image' })); say('ready', 900); }
+    try { await load(await Mosaic.readPhoto(f)); say('ready', 900); }
     catch (e) { say('could not read that file', 3000); }
   }
 

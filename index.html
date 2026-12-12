@@ -41,9 +41,14 @@
   .go{display:inline-flex;gap:10px;align-items:center}
   .go i{font-style:normal;display:inline-block;transition:transform .7s var(--ease)}
   .card.live:hover .go i{transform:translateX(6px)}
-  .art{position:absolute;right:4%;top:50%;transform:translateY(-50%);height:calc(100% - 100px);aspect-ratio:3/4;max-width:58%;overflow:hidden}
-  .art canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.5s var(--ease)}
+  /* on every card the picture is the card. words sit on a shade at the top and bottom so they stay readable */
+  .art{position:absolute;inset:0;overflow:hidden}
+  .art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s var(--ease)}
   .art canvas.show{opacity:1}
+  .art::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(rgba(0,0,0,.7),transparent 22%,transparent 48%,rgba(0,0,0,.85))}
+  .art~*{position:relative;z-index:2}
+  .foot{flex-wrap:wrap;gap:8px 20px}
+  .card.live .body{right:0;width:auto;color:var(--paper)}
   @media (max-width:760px){
     h1{font-size:17.6vw;height:calc(17.6vw*.83);padding-left:4vw}
     .shelf{flex-direction:column;height:auto;min-height:0}
@@ -53,7 +58,6 @@
     .card .lab{writing-mode:horizontal-tb;transform:none;left:18px;top:17px;bottom:auto}
     .card .no{left:auto;right:18px;text-align:right;top:17px}
     .card .body{width:auto;right:0}
-    .art{right:auto;left:18px;top:auto;bottom:172px;transform:none;height:204px;max-width:none}
     .body h2{font-size:56px}
   }
 </style>
@@ -106,7 +110,7 @@
   <div class="card" data-cur="soon" tabindex="0"><span class="no">006</span><span class="lab">archive</span><div class="body"><span>006 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
 </div>
 
-<div class="foot"><span>© 2026 guruthlesss</span>
+<div class="foot"><span>© 2026 guruthlesss</span><a href="https://commons.wikimedia.org/wiki/File:Mac_DeMarco_2019_(48210650642)_(cropped).jpg" target="_blank" rel="noopener">card 003 photo: Paul Carless, CC BY 2.0, redrawn as text ↗</a>
 </div>
 
 <script src="assets/engine.js"></script>
@@ -118,6 +122,8 @@
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // pictures are drawn at about the shape of an open card: wide on a desktop, nearly square on a phone
+  const tall = matchMedia('(max-width:860px)').matches, CW = tall ? 560 : 760, CH = tall ? 640 : 560;
 
   // open a card on hover / focus. a short intent delay stops it flickering while cards slide under the pointer.
   const cards = [...document.querySelectorAll('.card')], shelf = document.getElementById('shelf');
@@ -158,24 +164,25 @@
     setTimeout(make, 300);
   });
   // ---- the text-art cards: drawn once, redrawn a few times a second only while the card is open
-  const small = (id, paint) => {
-    const c = document.createElement('canvas'); c.width = 360; c.height = 480; c.style.opacity = 1; document.getElementById(id).append(c);
+  const small = (id, paint, w = 360, h = 480) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.opacity = 1; document.getElementById(id).append(c);
     const g = c.getContext('2d'), card = c.closest('.card'); paint(g, 0);
     if (!reduce) setInterval(() => { if (card.classList.contains('on') && !document.hidden && c.getBoundingClientRect().bottom > 0) paint(g, performance.now() / 1000); }, 83);
   };
   document.fonts.ready.then(() => {
-    Mosaic.makeSample(Mosaic.samples[2]).then(src => small('art3', g => Ascii.draw(g, 360, 480, src, src.width, src.height, { cols: 44, set: 'classic', fg: '#0a0a0a', bg: '#fafaf8', contrast: 1.4 })));
-    { const fly = document.createElement('canvas'), tracker = Track.create(); fly.width = 360; fly.height = 480;
-      small('art6', (g, t) => { for (const s of t ? [t] : [2.9, 3]) { Betta.draw(fly.getContext('2d'), 360, 480, s, 'colour', '#000000', 1, 'butterfly'); tracker.draw(g, 360, 480, fly, 360, 480, { look: 'lines', find: 'light', ink: '#ffffff', links: true, sens: .7, max: 8, pad: 1.1 }); } }); }
-    const c = document.createElement('canvas'); c.width = 360; c.height = 480; c.style.opacity = 1; document.getElementById('art5').append(c);
+    // Mac DeMarco by Paul Carless, CC BY 2.0 (credited in the footer). one crop for the wide desktop card, one for the tall phone card
+    { const pic = new Image(), tall = matchMedia('(max-width:860px)').matches, W = tall ? 480 : 760, H = tall ? 640 : 560; pic.src = 'assets/card-ascii' + (tall ? '-tall' : '') + '.jpg'; pic.decode().then(() => small('art3', g => Ascii.draw(g, CW, CH, pic, W, H, { cols: tall ? 76 : 120, set: 'detail', fg: 'photo', bg: '#000000', contrast: 1.2 }), CW, CH)); }
+    { const fly = document.createElement('canvas'), tracker = Track.create(); fly.width = CW; fly.height = CH;
+      small('art6', (g, t) => { for (const s of t ? [t] : [2.9, 3]) { Betta.draw(fly.getContext('2d'), CW, CH, s, 'colour', '#000000', 1, 'butterfly'); tracker.draw(g, CW, CH, fly, CW, CH, { look: 'lines', find: 'light', ink: '#ffffff', links: true, sens: .7, max: 8, pad: 1.1 }); } }, CW, CH); }
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.style.opacity = 1; document.getElementById('art5').append(c);
     const card = c.closest('.card'), look = t => ({ t, mode: 'colour', bg: '#000000', size: 1.05 });
-    Fish.frame({ ...look(4.4), W: 360, H: 480 }).then(b => c.getContext('2d').drawImage(b, 0, 0));
+    Fish.frame({ ...look(4.4), W: CW, H: CH }).then(b => c.getContext('2d').drawImage(b, 0, 0));
     if (!reduce) Fish.live(c, look, () => card.classList.contains('on') && c.getBoundingClientRect().bottom > 0);
   });
   // ---- the dvd card: one poster drawn once with the old-tv look
   Mosaic.makeSample(Mosaic.samples[3]).then(src => {
-    const a2 = document.getElementById('art2'), c = document.createElement('canvas'), W = c.width = 480, H = c.height = 640, x = c.getContext('2d');
-    x.drawImage(src, 0, 0, W, H);
+    const a2 = document.getElementById('art2'), c = document.createElement('canvas'), W = c.width = CW, H = c.height = CH, x = c.getContext('2d'), k = Math.max(W / src.width, H / src.height);
+    x.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k);
     const sm = document.createElement('canvas'); sm.width = 34; sm.height = 46; sm.getContext('2d').drawImage(c, 0, 0, 34, 46); x.globalAlpha = .35; x.drawImage(sm, 0, 0, W, H); x.globalAlpha = 1;
     x.fillStyle = 'rgba(0,0,0,.34)'; for (let y = 0; y < H; y += 6) x.fillRect(0, y + 3, W, 3);
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, H * .62, W, 5);

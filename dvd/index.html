@@ -115,7 +115,7 @@
     .quick .btn small,.quick .d-only{display:none}
     .m-only{display:flex}
     .more{max-height:0;overflow:hidden;transition:max-height .75s var(--ease);border-top:0}
-    .side.open .more{max-height:40svh;overflow-y:auto;border-top:1px solid var(--ink);overscroll-behavior:contain}
+    .side.open .more{max-height:32svh;overflow-y:auto;border-top:1px solid var(--ink);overscroll-behavior:contain}
     .more .blk:first-child{border-top:0}
     .sl{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;align-items:center;gap:8px;padding:2px 18px}
     .sl .row{display:contents}
@@ -126,6 +126,9 @@
     input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-11px}
     input[type=range]::-moz-range-thumb{width:22px;height:22px}
     .d-save{display:none}
+    /* panel open: the picture shrinks to fit above it, and the page gets enough room below to scroll to the rest */
+    .studio.drawer .view{--maxh:calc(68svh - 170px)}
+    body:has(.studio.drawer){padding-bottom:calc(32svh + 90px + env(safe-area-inset-bottom))}
   }
   .vbar{position:absolute;left:28px;right:28px;bottom:10px;display:flex;align-items:center;gap:12px}
   .vbar button{white-space:nowrap;padding:5px 9px;border:1px solid var(--ink);transition:background .4s,color .4s}
@@ -368,14 +371,15 @@
   async function loadVideo(f) {
     if (isVid()) { img.pause(); } if (vurl) URL.revokeObjectURL(vurl);
     const v = document.createElement('video'); vurl = URL.createObjectURL(f); v.src = vurl; v.playsInline = true; v.loop = true; v.preload = 'auto';
-    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); });
-    wireAudio(v); await load(v);
+    // some phones read nothing of a video until it is asked to play, so ask, silently; and never wait for ever
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('slow')), 20000); v.muted = true; v.play().catch(() => {}); });
+    v.pause(); v.muted = false; wireAudio(v); await load(v);
     try { await v.play(); } catch (_) { v.muted = true; try { await v.play(); } catch (_) {} }
   }
   async function fromFile(f) {
-    if (!f) return; const vid = /^video\//.test(f.type);
-    if (!vid && !/^image\//.test(f.type)) { say('that is not a photo or video'); return; }
-    try { if (vid) { say('opening video…', 2500); await loadVideo(f); say('ready', 900); } else { if (isVid()) img.pause(); await load(await createImageBitmap(f, { imageOrientation: 'from-image' })); say('ready', 900); } }
+    if (!f) return; const vid = /^video\//.test(f.type) || (!f.type && /\.(mov|mp4|m4v|webm)$/i.test(f.name));
+    if (!vid && f.type && !/^image\//.test(f.type)) { say('that is not a photo or video'); return; }
+    try { if (vid) { say('opening video…', 2500); await loadVideo(f); say('ready', 900); } else { if (isVid()) img.pause(); await load(await Mosaic.readPhoto(f)); say('ready', 900); } }
     catch (_) { say('could not open that file', 2400); }
   }
   $('file').addEventListener('change', e => fromFile(e.target.files[0]));
