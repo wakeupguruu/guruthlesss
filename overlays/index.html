@@ -40,8 +40,10 @@
 </main>
 <div class="foot"><span>© 2026 guruthlesss</span></div>
 <script src="../assets/tool.js"></script>
+<script src="../assets/player.js"></script>
 <script src="../assets/betta.js"></script>
 <script src="../assets/fish.js"></script>
+<script src="../assets/remove.js"></script>
 <script src="../assets/cursor.js"></script>
 <script>
 (() => {
@@ -60,7 +62,7 @@
     const f = e.target.files[0]; if (!f) return;
     try {
       if (under && under.pause) under.pause();
-      if (/^video\//.test(f.type)) { const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = v.loop = v.playsInline = true; await v.play(); under = v; }
+      if (/^video\//.test(f.type)) { const v = document.createElement('video'); v.src = URL.createObjectURL(f); v.muted = v.loop = v.playsInline = true; await v.play(); under = v; if (!playing) v.pause(); }
       else under = await createImageBitmap(f, { imageOrientation: 'from-image' });
       $('underL').textContent = 'change what is under it'; $('unput').hidden = false;
     } catch (_) { say('could not open that file'); }
@@ -72,13 +74,19 @@
   };
   new IntersectionObserver(e => seen = e[0].isIntersecting).observe(view);
   // the fish is drawn in the background; the clip under it is blended here, only to show how it will look
-  const fish = document.createElement('canvas'), g = out.getContext('2d');
-  let busy = false, last = 0;
+  const fish = document.createElement('canvas'), still = document.createElement('canvas'), g = out.getContext('2d');
+  let busy = false, last = 0, playing = true, time = 0, before = 0, drawn = '';
+  const hasClip = () => under && under.pause;
   const loop = now => {
     requestAnimationFrame(loop);
-    if (busy || job || document.hidden || !seen || now - last < 31) return;
-    busy = true; last = now;
-    Fish.frame({ t: now / 1000, W: out.width, H: out.height, size, what, ...look() }).then(b => {
+    if (playing && before) time = (time + Math.min(.1, (now - before) / 1000)) % Betta.T;
+    before = now;
+    if (busy || document.hidden || !seen || now - last < (Tool.busy ? 90 : 31)) return;
+    // while paused, draw again only if something was changed
+    const key = [time, out.width, out.height, size, what, color, under ? (under.currentTime || 1) : 0].join();
+    if (!playing && key === drawn) return;
+    busy = true; last = now; drawn = key;
+    Fish.frame({ t: time, W: out.width, H: out.height, size, what, ...look() }).then(b => {
       const W = out.width, H = out.height;
       if (under) {
         const w = under.videoWidth || under.width, h = under.videoHeight || under.height, s = Math.max(W / w, H / h);
@@ -87,26 +95,34 @@
       if (b.close) b.close(); busy = false;
     });
   };
+  Player(view, {
+    get: () => ({ playing, t: time, d: Betta.T }),
+    play: () => { playing = true; if (hasClip()) under.play(); },
+    pause: () => { playing = false; if (hasClip()) under.pause(); },
+    seek: t => { time = t; if (hasClip() && under.duration) under.currentTime = t % under.duration; }
+  });
   $('save').onclick = async () => {
-    const [W, H] = Tool.size(Tool.FRAMES[frame], 1080), b = await Fish.frame({ t: 4.4, W, H, size, what, blob: false, ...look() });
-    fish.width = W; fish.height = H; fish.getContext('2d').drawImage(b, 0, 0); Tool.hit('export-overlay-png'); Tool.download(await Tool.png(fish), names[what] + '.png'); say('saved');
+    const [W, H] = Tool.size(Tool.FRAMES[frame], 1080), b = await Fish.frame({ t: time, W, H, size, what, blob: false, ...look() });
+    still.width = W; still.height = H; still.getContext('2d').drawImage(b, 0, 0); Tool.hit('export-overlay-png'); Tool.download(await Tool.png(still), names[what] + '.png'); say('saved');
   };
   // the video is made in two steps so it is never choppy: draw every frame first, then record them at a steady 30 a second
   const label = () => $('vidL').textContent = 'download video (16s loop)';
   $('vid').onclick = async () => {
     if (job) { job.stop = true; if (job.rec) job.rec.cancel(); return; }
-    const me = job = { stop: false }, [W, H] = Tool.size(Tool.FRAMES[frame], 720), opts = { W, H, size, what, blob: true, ...look() }, name = names[what], frames = [], total = Betta.T * 30;
+    const me = job = { stop: false }, line = Fish.own(), cancel = () => { me.stop = true; if (me.rec) me.rec.cancel(); }, [W, H] = Tool.size(Tool.FRAMES[frame], 720), opts = { W, H, size, what, blob: true, ...look() }, name = names[what], frames = [], total = Betta.T * 30;
+    Tool.progress('preparing 0%', 0, cancel); $('vidL').textContent = 'preparing… tap to cancel';
     for (let i = 0; i < total && !me.stop; i++) {
-      frames.push(await Fish.frame({ t: i / 30, ...opts }));
-      if (i % 6 === 0) { $('vidL').textContent = 'preparing ' + Math.round(i / total * 100) + '% · tap to cancel'; }
+      frames.push(await line.frame({ t: i / 30, ...opts }));
+      if (i % 3 === 0 && !me.stop) Tool.progress('preparing ' + Math.round(i / total * 100) + '%', i / total, cancel);
     }
+    line.close(); Tool.progress(null);
     if (!me.stop) {
       const c = fish; c.width = W; c.height = H; const x = c.getContext('2d');
       let shown = -1, pending = false;
       x.drawImage(await createImageBitmap(frames[0]), 0, 0);
       const paint = t => {
         const i = Math.min(total - 1, Math.floor(t * 30));
-        if (i !== shown && !pending) { pending = true; createImageBitmap(frames[i]).then(b => { x.drawImage(b, 0, 0); g.drawImage(b, 0, 0, out.width, out.height); b.close(); shown = i; pending = false; }); }
+        if (i !== shown && !pending) { pending = true; createImageBitmap(frames[i]).then(b => { x.drawImage(b, 0, 0); b.close(); shown = i; pending = false; }); }
         else x.drawImage(c, 0, 0);                             // touch the canvas so the recorder keeps a steady beat
       };
       me.rec = Tool.record(c, paint, Betta.T);

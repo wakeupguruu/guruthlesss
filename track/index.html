@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tracker · guruthlesss</title>
+<meta name="description" content="Put tracking boxes on your video: they follow whatever moves. Runs in your browser; nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/tool.css">
+<script src="../assets/transition.js"></script>
+</head>
+<body>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">005 / tracker</span><span class="hide-s">boxes that follow</span><span>nothing is uploaded</span></div>
+<h1 aria-label="tracker"><span>tracker</span></h1>
+<main class="studio">
+  <aside class="side" id="side">
+    <div class="blk"><div class="cap">look</div><div class="chips" id="looks"></div></div>
+    <div class="blk"><div class="cap">follow</div><div class="chips" id="finds"></div></div>
+    <div class="blk"><div class="cap">line colour</div><div class="chips" id="colors"></div></div>
+    <div class="blk"><div class="cap">joining lines</div><div class="chips" id="links"></div></div>
+    <div class="blk"><div class="cap">frame</div><div class="chips" id="frames"></div></div>
+    <div class="blk">
+      <div class="row"><label for="sens">sensitivity</label><output id="sensO"></output></div><input id="sens" type="range" min="0" max="1" step="0.02" value="0.55">
+      <div class="row"><label for="max">boxes</label><output id="maxO"></output></div><input id="max" type="range" min="3" max="30" step="1" value="14">
+      <div class="row"><label for="pad">box size</label><output id="padO"></output></div><input id="pad" type="range" min="0.6" max="2.2" step="0.05" value="1.1">
+      <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
+    </div>
+    <div class="blk">
+      <button class="btn solid" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
+      <button class="btn" id="vid" disabled hidden><span id="vidL">download video</span><span>↓</span></button>
+      <button class="btn" id="again" disabled><span>new photo or video</span><span>+</span></button>
+    </div>
+  </aside>
+  <section class="stage" id="stage">
+    <label class="drop" id="drop" data-cur="drop"><b>drop a photo or video</b><span class="or">or tap to choose · paste works too</span><input id="file" type="file" accept="image/*,video/*"></label>
+    <div class="pair-btns" id="starts"><button class="btn" id="example">try an example</button><button class="btn" id="cam">use camera</button></div>
+    <div class="view" id="view" data-cur="pic" hidden><canvas id="out"></canvas></div>
+    <span class="hint" id="hint"></span><span class="msg" id="msg" role="status" aria-live="polite"></span>
+  </section>
+</main>
+<div class="foot"><span>© 2026 guruthlesss</span></div>
+<script src="../assets/betta.js"></script>
+<script src="../assets/tool.js"></script>
+<script src="../assets/player.js"></script>
+<script src="../assets/track.js"></script>
+<script src="../assets/remove.js"></script>
+<script src="../assets/cursor.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
+  const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const st = { look: 'colour', find: 'motion', ink: '#ffffff', links: 'on', frame: 'own', sens: .55, max: 14, pad: 1.1, zoom: 1, pan: { x: .5, y: .5 } };
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, audioCtx = null, audioDest = null, url = '', msgT = 0, last = 0, demo = false, held = false, clock = 0, before = 0;
+  const tracker = Track.create();
+  const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
+  const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
+  const isVid = () => src && src.tagName === 'VIDEO';
+  // the example is our own butterflies, redrawn every frame so there is something to follow
+  const fly = (t, to = src) => Betta.draw(to.getContext('2d'), 540, 720, t, 'colour', '#000000', 1, 'butterfly');
+  const moving = () => isVid() || demo;
+  const opts = () => ({ look: st.look, find: moving() || st.find !== 'motion' ? st.find : 'edges', ink: st.ink, links: st.links === 'on', sens: st.sens, max: st.max, pad: st.pad, zoom: st.zoom, pan: st.pan });
+  const stopped = () => demo ? held : isVid() && src.paused;
+  function paint(hold) {
+    if (demo) fly(clock);
+    const a = ar(), [W, H] = Tool.size(a, touch ? 540 : 720);
+    if (out.width !== W || out.height !== H) { out.width = W; out.height = H; view.style.setProperty('--ar', a.toFixed(4)); }
+    tracker.draw(g, W, H, src, sw, sh, { ...opts(), hold });
+  }
+  function loop(now) {
+    raf = 0; if (!src) return;
+    if (demo && !held && before) clock = (clock + Math.min(.1, (now - before) / 1000)) % Betta.T;
+    before = now;
+    if (now - last >= (Tool.busy ? 90 : 31) && !document.hidden) { last = now; if (!stopped()) paint(false); if (!moving() || stopped()) return; }
+    raf = requestAnimationFrame(loop);
+  }
+  const redraw = () => { last = 0; before = 0; if (!moving()) tracker.reset(); if (src && stopped()) paint(true); if (!raf) raf = requestAnimationFrame(loop); };
+  const labels = () => { $('sensO').textContent = Math.round(st.sens * 100); $('maxO').textContent = st.max; $('padO').textContent = (+st.pad).toFixed(2) + '×'; $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
+
+  Tool.chips($('looks'), [['colour', 'colour in boxes'], ['lines', 'boxes only'], ['reveal', 'only boxes show'], ['zoom', 'magnify']], st.look, v => { st.look = v; redraw(); });
+  Tool.chips($('finds'), [['motion', 'movement'], ['light', 'bright'], ['dark', 'dark'], ['edges', 'detail']], st.find, v => { st.find = v; tracker.reset(); redraw(); });
+  Tool.chips($('colors'), [['#ffffff', 'white'], ['#0a0a0a', 'black'], ['#d8ff5a', 'lime'], ['#ff4a3d', 'red']], st.ink, v => { st.ink = v; redraw(); });
+  Tool.chips($('links'), [['on', 'on'], ['off', 'off']], st.links, v => { st.links = v; redraw(); });
+  Tool.chips($('frames'), [['own', 'original'], ['9:16', '9:16'], ['4:3', '4:3'], ['16:9', '16:9'], ['1:1', '1:1']], st.frame, v => { st.frame = v; redraw(); });
+  [['sens', 'sens'], ['max', 'max'], ['pad', 'pad'], ['zoom', 'zoom']].forEach(([id, k]) => $(id).addEventListener('input', () => { st[k] = +$(id).value; labels(); redraw(); }));
+
+  function stopSource() {
+    if (rec) rec.cancel();
+    if (isVid()) src.pause();
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (url) { URL.revokeObjectURL(url); url = ''; }
+    cancelAnimationFrame(raf); raf = 0; src = null; audioDest = null; demo = false; tracker.reset();
+  }
+  function show(el, w, h, isDemo) {
+    demo = !!isDemo; held = false; clock = 0;
+    src = el; sw = w; sh = h; st.pan = { x: .5, y: .5 };
+    $('drop').hidden = $('starts').hidden = true; view.hidden = false;
+    ['save', 'again'].forEach(i => $(i).disabled = false);
+    $('vid').hidden = $('vid').disabled = !moving(); $('saveL').textContent = moving() ? 'save this frame' : 'download png';
+    $('vidL').textContent = stream ? 'record video' : demo ? 'download video (8s)' : 'download video';
+    $('hint').textContent = moving() ? 'drag to move · scroll to zoom' : 'a photo does not move, so boxes go on its details';
+    redraw();
+  }
+  async function video(v) {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+    try { await v.play(); } catch (_) { v.muted = true; await v.play().catch(() => {}); }
+    show(v, v.videoWidth, v.videoHeight);
+  }
+  async function open(f) {
+    if (!f) return;
+    const vid = /^video\//.test(f.type);
+    if (!vid && !/^image\//.test(f.type)) return say('that is not a photo or video');
+    try {
+      say('opening…', 4000);
+      if (vid) {
+        stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        try {                                                  // keep the sound for the export, silent in the preview
+          audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); audioDest = audioCtx.createMediaStreamDestination(); audioCtx.createMediaElementSource(v).connect(audioDest);
+        } catch (_) { audioDest = null; v.muted = true; }
+        const keep = audioDest; await video(v); audioDest = keep;
+      } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
+      say('ready', 900);
+    } catch (_) { say('could not open that file', 2500); }
+  }
+  $('file').addEventListener('change', e => open(e.target.files[0]));
+  const stage = $('stage');
+  ['dragenter', 'dragover'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+  stage.addEventListener('drop', e => open(e.dataTransfer.files[0]));
+  addEventListener('paste', e => open([...(e.clipboardData?.files || [])][0]));
+  $('example').onclick = () => { stopSource(); const c = document.createElement('canvas'); c.width = 540; c.height = 720; show(c, 540, 720, true); };
+  $('cam').onclick = async () => {
+    try {
+      stopSource(); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } } });
+      const v = document.createElement('video'); v.srcObject = stream; v.muted = true; v.playsInline = true; await video(v);
+    } catch (_) { say('no camera, or permission was not given', 3000); }
+  };
+  $('again').onclick = () => { stopSource(); view.hidden = true; $('drop').hidden = $('starts').hidden = false; $('file').value = ''; $('hint').textContent = ''; $('vid').hidden = true; ['save', 'again'].forEach(i => $(i).disabled = true); };
+
+  // drag moves the picture inside the frame
+  let drag = null;
+  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, p: { ...st.pan } }; });
+  view.addEventListener('pointermove', e => {
+    if (!drag || !src) return;
+    const r = view.getBoundingClientRect(), a = ar(), s = Math.max(a / sw, 1 / sh) * st.zoom, ox = sw * s - a, oy = sh * s - 1;
+    if (ox > 1e-4) st.pan.x = clamp(drag.p.x - (e.clientX - drag.x) / r.width * a / ox, 0, 1);
+    if (oy > 1e-4) st.pan.y = clamp(drag.p.y - (e.clientY - drag.y) / r.height / oy, 0, 1);
+    redraw();
+  });
+  view.addEventListener('pointerup', () => drag = null); view.addEventListener('pointercancel', () => drag = null);
+  view.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * Math.exp(-e.deltaY * .0016), 1, 3); $('zoom').value = st.zoom; labels(); redraw(); }, { passive: false });
+
+  // the download is what is on screen, at full size
+  $('save').onclick = async () => {
+    const c = document.createElement('canvas'), [W, H] = Tool.size(ar(), 1080); c.width = W; c.height = H; const x = c.getContext('2d'), t = Track.create();
+    t.draw(x, W, H, src, sw, sh, opts()); t.draw(x, W, H, src, sw, sh, moving() && st.find === 'motion' ? { ...opts(), find: 'edges' } : opts());
+    Tool.hit('export-track-png'); Tool.download(await Tool.png(c), 'tracker.png'); say('saved');
+  };
+  // the download works on its own copy of the video and its own tracker, so the preview stays yours while it saves
+  let starting = false;
+  $('vid').onclick = async () => {
+    if (rec) { stream ? rec.stop() : rec.cancel(); return; }
+    if (starting) return; starting = true;
+    const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), clip = isVid(), live = !!stream, o = opts(), t = Track.create(), w = sw, h = sh, isDemo = demo;
+    Tool.progress('getting ready', 0);
+    let copy = null, from = src;
+    try {
+      if (clip) { copy = await Tool.clone(src); from = copy.video; if (!live) from.loop = false; }
+      else { from = document.createElement('canvas'); from.width = 540; from.height = 720; }
+    } catch (_) { starting = false; Tool.progress(null); return say('could not read that video', 2600); }
+    const frame = secs => { if (isDemo) fly(secs, from); t.draw(x, W, H, from, w, h, o); };
+    rec = Tool.record(c, frame, clip ? 0 : 8, copy && copy.audio, clip ? (live ? 0 : from.duration) : 8);
+    starting = false;
+    if (!rec) { if (copy) copy.stop(); Tool.progress(null); return say('this browser cannot record video', 2600); }
+    $('vidL').textContent = live ? 'stop and save' : 'saving… tap to cancel';
+    if (clip && !live) { from.onended = () => rec && rec.stop(); await from.play().catch(() => {}); }
+    const got = await rec.done; rec = null; if (copy) copy.stop();
+    $('vidL').textContent = stream ? 'record video' : demo ? 'download video (8s)' : 'download video';
+    if (!got) return say('cancelled');
+    Tool.hit('export-track-video'); Tool.download(got.blob, 'tracker.' + got.ext); say('saved');
+  };
+  labels();
+  Player(view, {
+    get: () => moving() ? { playing: !stopped(), t: demo ? clock : src.currentTime, d: demo ? Betta.T : stream ? 0 : src.duration } : null,
+    play: () => { if (demo) held = false; else src.play().catch(() => {}); redraw(); },
+    pause: () => { if (demo) held = true; else src.pause(); },
+    seek: t => { if (demo) { clock = t; tracker.reset(); paint(false); } else { src.currentTime = t; src.addEventListener('seeked', () => paint(false), { once: true }); } }
+  });
+
+})();
+</script>
+<script data-goatcounter="https://guruthlesss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

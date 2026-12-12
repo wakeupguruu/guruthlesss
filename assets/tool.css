@@ -45,3 +45,23 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--ink)
   .view{--maxh:62svh}
   .chips button{padding:10px 12px}
 }
+
+/* the player: hexagon dots for play and pause, a fine line for time */
+.player{display:flex;align-items:center;gap:14px;width:min(100%,520px);margin:12px auto 0}
+.player .pp{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--ink);transition:background .3s,color .3s;touch-action:manipulation}
+.player .pp:hover{background:var(--ink);color:var(--paper)}
+.player svg{width:22px;height:22px;fill:currentColor}
+.player polygon{transition:transform .42s var(--ease)}
+.player .tl{position:relative;flex:1;height:44px;touch-action:none}
+.player .tl i{position:absolute;top:50%;left:0}
+.player .rail{right:0;height:1px;background:var(--ink);opacity:.25}
+.player .done{width:calc(var(--p,0)*100%);height:2px;margin-top:-.5px;background:var(--ink)}
+.player .knob{left:calc(var(--p,0)*100%)!important;width:11px;height:13px;margin:-6.5px 0 0 -5.5px;background:var(--ink);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:transform .3s var(--ease)}
+.player .tl:hover .knob,.player.drag .knob{transform:scale(1.45)}
+.player .tm{flex:none;min-width:11ch;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* long jobs: a strip at the bottom that fills as it goes */
+.job{position:fixed;left:50%;bottom:14px;z-index:60;transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:min(440px,calc(100vw - 24px));padding:10px 10px 10px 16px;background:var(--ink);color:var(--paper);font-size:13px;overflow:hidden}
+.job i{position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0)*100%);background:var(--paper)}
+.job span{flex:1;font-variant-numeric:tabular-nums}
+.job button{padding:6px 12px;border:1px solid var(--paper)}

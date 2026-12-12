@@ -53,7 +53,7 @@
     .card .lab{writing-mode:horizontal-tb;transform:none;left:18px;top:17px;bottom:auto}
     .card .no{left:auto;right:18px;text-align:right;top:17px}
     .card .body{width:auto;right:0}
-    .art{right:auto;left:18px;top:auto;bottom:90px;transform:none;height:240px;max-width:none}
+    .art{right:auto;left:18px;top:auto;bottom:172px;transform:none;height:204px;max-width:none}
     .body h2{font-size:56px}
   }
 </style>
@@ -95,7 +95,15 @@
       <div><h2>over<br>lays</h2><span class="go">for your videos <i>→</i></span></div>
     </div>
   </a>
-  <div class="card" data-cur="soon" tabindex="0"><span class="no">005</span><span class="lab">archive</span><div class="body"><span>005 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
+  <a class="card live" data-cur="open" href="track/" aria-label="tracker: boxes that follow what moves in your video">
+    <span class="no">005</span><span class="lab">tracker</span>
+    <div class="body">
+      <div class="art" id="art6" aria-hidden="true"></div>
+      <span>005 / live</span>
+      <div><h2>blob<br>track</h2><span class="go">boxes that follow <i>→</i></span></div>
+    </div>
+  </a>
+  <div class="card" data-cur="soon" tabindex="0"><span class="no">006</span><span class="lab">archive</span><div class="body"><span>006 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
 </div>
 
 <div class="foot"><span>© 2026 guruthlesss</span>
@@ -105,6 +113,7 @@
 <script src="assets/ascii.js"></script>
 <script src="assets/betta.js"></script>
 <script src="assets/fish.js"></script>
+<script src="assets/track.js"></script>
 <script src="assets/cursor.js"></script>
 <script>
 (() => {
@@ -156,6 +165,8 @@
   };
   document.fonts.ready.then(() => {
     Mosaic.makeSample(Mosaic.samples[2]).then(src => small('art3', g => Ascii.draw(g, 360, 480, src, src.width, src.height, { cols: 44, set: 'classic', fg: '#0a0a0a', bg: '#fafaf8', contrast: 1.4 })));
+    { const fly = document.createElement('canvas'), tracker = Track.create(); fly.width = 360; fly.height = 480;
+      small('art6', (g, t) => { for (const s of t ? [t] : [2.9, 3]) { Betta.draw(fly.getContext('2d'), 360, 480, s, 'colour', '#000000', 1, 'butterfly'); tracker.draw(g, 360, 480, fly, 360, 480, { look: 'lines', find: 'light', ink: '#ffffff', links: true, sens: .7, max: 8, pad: 1.1 }); } }); }
     const c = document.createElement('canvas'); c.width = 360; c.height = 480; c.style.opacity = 1; document.getElementById('art5').append(c);
     const card = c.closest('.card'), look = t => ({ t, mode: 'colour', bg: '#000000', size: 1.05 });
     Fish.frame({ ...look(4.4), W: 360, H: 480 }).then(b => c.getContext('2d').drawImage(b, 0, 0));
