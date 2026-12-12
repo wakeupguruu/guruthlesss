@@ -395,7 +395,8 @@
   document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.s === exportW));
   function renderExport() { const c = document.createElement('canvas'); c.width = exportW; c.height = exportW * 3 / 4; draw(c.getContext('2d'), c.width, c.height, (performance.now() - t0) / 1000, { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }); return c; }
   const blob = c => new Promise(r => c.toBlob(r, 'image/png'));
-  async function save() { const b = await blob(renderExport()), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('saved'); }
+  const hit = n => { try { window.goatcounter && goatcounter.count && goatcounter.count({ path: n, title: n, event: true }); } catch (_) {} };
+  async function save() { hit('export-dvd-png'); const b = await blob(renderExport()), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('saved'); }
   $('save').onclick = save;
   if (navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) { $('share').hidden = false; $('share').onclick = async () => { try { await navigator.share({ files: [new File([await blob(renderExport())], 'guruthlesss-dvd.png', { type: 'image/png' })] }); } catch (_) {} }; }
   if (window.ClipboardItem && navigator.clipboard && !touch) { $('copy').hidden = false; $('copy').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob(renderExport()) })]); say('copied'); } catch (_) { say('could not copy', 2200); } }; }
@@ -428,7 +429,7 @@
     prog.remove(); v.loop = wasLoop; if (gainPrev) gainPrev.gain.value = wasGain; v.currentTime = 0; v.play().catch(() => {});
     $('vidL').textContent = 'export video'; const cancelled = rec.cancel; recording = null;
     if (cancelled) { say('cancelled'); return; }
-    const b = new Blob(chunks, { type: mime.split(';')[0] }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.' + (mime.includes('mp4') ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say('saved');
+    hit('export-dvd-video'); const b = new Blob(chunks, { type: mime.split(';')[0] }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.' + (mime.includes('mp4') ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say('saved');
   }
   $('vid').onclick = exportVideo;
   $('saveQ').onclick = () => isVid() ? exportVideo() : save();
@@ -436,5 +437,6 @@
   sync();
 })();
 </script>
+<script data-goatcounter="https://guruthlesss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
