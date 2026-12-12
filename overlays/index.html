@@ -13,10 +13,19 @@
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/tool.css">
 <script src="../assets/transition.js"></script>
+<style>
+  /* every letter stops at the line like the other titles; only the y keeps its tail, or it reads as a v.
+     --cut is how far the letter boxes reach below the title box. the h1 clips just for the rise */
+  h1{position:relative;z-index:2;pointer-events:none;--cut:calc(.8em + 1.6vw - 13vw*.86);animation:untail 0s 1.35s forwards}
+  h1 i{display:inline-block;font-style:normal;clip-path:inset(-50% -.1em var(--cut) -.1em)}
+  h1 i.tail{clip-path:none}
+  @keyframes untail{to{overflow:visible}}
+  @media (max-width:860px){h1{--cut:calc(.8em + 1.6vw - 17.6vw*.86)}}
+</style>
 </head>
 <body>
 <div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">004 / overlays</span><span class="hide-s">for your videos</span><span>nothing is uploaded</span></div>
-<h1 aria-label="overlays"><span>overlays</span></h1>
+<h1 aria-label="overlays"><span><i>overla</i><i class="tail">y</i><i>s</i></span></h1>
 <main class="studio">
   <aside class="side">
     <div class="blk"><div class="cap">creature</div><div class="chips" id="whats"></div></div>

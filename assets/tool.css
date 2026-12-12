@@ -1,9 +1,6 @@
 /* shared by the ascii, eyes and overlays pages */
 h1{font:800 clamp(64px,13vw,220px)/.8 var(--sans);letter-spacing:-.055em;padding:1.6vw 0 0 .8vw;white-space:nowrap;text-transform:none;overflow:hidden;height:calc(13vw*.86)}
 h1 span{display:block;transform:translateY(100%);animation:up 1.2s var(--ease) .1s forwards}
-/* letters stand on the line under the title. the clip is only for the rise: after it, a tail like the y in overlays hangs across the line */
-h1{position:relative;z-index:2;pointer-events:none;animation:untail 0s 1.35s forwards}
-@keyframes untail{to{overflow:visible}}
 @keyframes up{to{transform:none}}
 [hidden]{display:none!important}
 .studio{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
