@@ -1,6 +1,5 @@
 /* guruthlesss: shared look. white paper, black ink, mono captions, hairlines, one slow ease. colour comes only from the work. */
 :root{--ink:#0a0a0a;--paper:#fafaf8;--tint:#ececE8;--mute:#77776f;--ease:cubic-bezier(.16,1,.3,1);--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--sans:"Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif}
-@view-transition{navigation:auto}
 *{box-sizing:border-box;margin:0}
 html{background:var(--paper)}
 body{background:var(--paper);color:var(--ink);font:400 12px/1.5 var(--mono);text-transform:lowercase;overflow-x:hidden;min-height:100vh}
