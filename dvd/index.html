@@ -169,7 +169,7 @@
 
   <div class="stagecol">
     <section class="stage" id="stage">
-      <div class="view" id="view" data-cur="drag"><canvas id="out"></canvas></div>
+      <div class="view" id="view" data-cur="pic"><canvas id="out"></canvas></div>
       <span class="hint" id="hint"></span>
       <div class="vbar" id="vbar" hidden>
         <button id="vplay" aria-label="play or pause">pause</button>
@@ -384,7 +384,7 @@
   addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])][0]; if (f) fromFile(f); });
   $('again').onclick = () => { if (isVid()) img.pause(); $('vbar').hidden = true; $('vid').hidden = true; img = null; studio.classList.remove('has'); side.classList.remove('open'); studio.classList.remove('drawer'); ['power', 'origBtn2', 'adjust', 'saveQ', 'save', 'share', 'copy', 'again'].forEach(i => $(i).disabled = true); $('file').value = ''; };
   Promise.all(Mosaic.samples.map(d => Mosaic.makeSample(d))).then(cs => cs.forEach((c, i) => {
-    const b = document.createElement('button'); b.setAttribute('aria-label', 'start from example ' + (i + 1)); const t = document.createElement('canvas'); t.width = 220; t.height = 165;
+    const b = document.createElement('button'); b.dataset.cur = 'pic'; b.setAttribute('aria-label', 'start from example ' + (i + 1)); const t = document.createElement('canvas'); t.width = 220; t.height = 165;
     const x = t.getContext('2d'), s = Math.max(220 / c.width, 165 / c.height); x.drawImage(c, (220 - c.width * s) / 2, (165 - c.height * s) / 2, c.width * s, c.height * s); b.append(t);
     b.onclick = () => load(c); $('samples').append(b);
   }));

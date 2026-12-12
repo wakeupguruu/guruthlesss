@@ -64,3 +64,7 @@ a,button{color:inherit;font:inherit;text-transform:inherit;background:none;borde
 [data-cs=soon] .cur-ring polygon{stroke-opacity:1;stroke-dasharray:3 3}
 [data-cs=soon] .cur-ring span{color:#fff}
 [data-cs=soon] .cur-core{opacity:0}
+/* over pictures nothing is inverted: a plain thin hexagon, white with a dark edge so it reads on any colour */
+[data-cs=pic] .cur-ring{width:24px;height:24px;mix-blend-mode:normal;filter:drop-shadow(0 0 1.5px #000)}
+[data-cs=pic] .cur-ring polygon{stroke-opacity:1;fill-opacity:0}
+[data-cs=pic] .cur-core{opacity:0}

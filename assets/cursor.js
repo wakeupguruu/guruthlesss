@@ -17,7 +17,7 @@
   document.body.append(trail, ring, core);
   const tg = trail.getContext('2d');
 
-  const LABELS = { open: 'open', soon: 'soon', go: '↗', drop: 'drop', drag: '↔', press: 'click', pick: '' };
+  const LABELS = { open: 'open', soon: 'soon', go: '↗', drop: 'drop', drag: '↔', press: 'click', pick: '', pic: '' };
   let x = -100, y = -100, rx = -100, ry = -100, state = '', seen = false, lx = -1e4, ly = -1e4, dpr = 1, running = false;
   
   function fit() { dpr = Math.min(2, devicePixelRatio || 1); trail.width = innerWidth * dpr; trail.height = innerHeight * dpr; }

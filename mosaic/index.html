@@ -65,12 +65,41 @@
 
   .stagecol{display:flex;flex-direction:column;min-width:0}
   .stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:28px 28px 44px;min-height:420px}
-  .view{--maxh:calc(100vh - 340px);position:relative;display:none;aspect-ratio:var(--ar,.75);width:min(100%,calc(var(--maxh) * var(--ar,.75)));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .view{position:relative;display:none;aspect-ratio:var(--ar,.75);width:min(100%,calc(var(--maxh) * var(--ar,.75)));touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #ghost{pointer-events:none;opacity:0}
   #orig{pointer-events:none;opacity:0;transition:opacity .22s var(--ease)}
   .view.cmp #orig{opacity:1}
   .has .view{display:block}
+
+  /* side by side: the photo and its mosaic, in a row or a column, in either order */
+  .stage{flex-direction:column;gap:14px}
+  .pair{--maxh:calc(100vh - 380px);display:none;align-items:center;justify-content:center;width:100%}
+  .has .pair{display:flex}
+  .opane{display:none;position:relative}
+  .opane canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* side by side is one frame at the chosen ratio, split in half with nothing between */
+  .pair.two{--maxh:max(380px,calc(100vh - 440px));width:min(100%,calc(var(--maxh) * var(--fr)));aspect-ratio:var(--fr);align-items:stretch;gap:0}
+  .pair.two .opane{display:block}
+  .opane{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .oreset{position:absolute;left:8px;top:8px;background:var(--paper);border:1px solid var(--ink);padding:5px 9px}
+  .oreset:hover{background:var(--ink);color:var(--paper)}
+  .reveal{position:absolute;z-index:4;pointer-events:none}
+  .pair.two .view,.pair.two .opane{flex:1 1 0;width:auto;min-width:0;min-height:0;aspect-ratio:auto}
+  .pair.two.rev{flex-direction:row-reverse}
+  .pair.two.col{flex-direction:column}
+  .pair.two.col.rev{flex-direction:column-reverse}
+  .pair.two .origbtn{display:none}
+  .vbar{display:none;flex-wrap:wrap;justify-content:center;gap:8px}
+  .has .vbar{display:flex}
+  .vbar button{border:1px solid var(--ink);padding:6px 10px;transition:background .4s,color .4s;touch-action:manipulation}
+  .vbar button:hover,.vbar button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .ratios{display:none;justify-content:center;align-items:flex-end;gap:18px;width:100%}
+  .has .ratios:not([hidden]){display:flex}
+  .ratios button{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);touch-action:manipulation}
+  .ratios canvas{display:block;box-sizing:content-box;border:1px solid var(--line,#bbb);padding:2px;transition:border-color .4s}
+  .ratios button[aria-pressed=true]{color:var(--ink)}
+  .ratios button:hover canvas,.ratios button[aria-pressed=true] canvas{border-color:var(--ink)}
   .hint{position:absolute;left:28px;bottom:16px;color:var(--mute);transition:opacity 1s var(--ease);pointer-events:none}
   .hint.gone{opacity:0}
   .msg{position:absolute;right:28px;top:14px;opacity:0;transition:opacity .3s}
@@ -103,9 +132,12 @@
     h1{font-size:17.6vw;height:calc(17.6vw*.86);padding-left:4vw}
     .studio{grid-template-columns:minmax(0,1fr);min-height:0}
     .stage{padding:14px 14px 34px;min-height:0}
-    .view{--maxh:calc(100svh - 370px)}
+    .pair{--maxh:calc(100svh - 410px)}
+    .pair.two{--maxh:calc(100svh - 230px)}
+    .vbar{gap:6px}
+    .vbar button{padding:9px 8px;font-size:11px}
     .hint{left:14px;right:14px;bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .msg{right:14px;top:8px}
+    .msg{right:14px;top:auto;bottom:10px;z-index:4;background:var(--paper);padding-left:8px}
     .empty{position:relative;width:100%;min-height:calc(100svh - 300px)}
     .samples button{max-height:none}
     .foot{padding-bottom:18px}
@@ -179,11 +211,23 @@
 
   <div class="stagecol">
     <section class="stage" id="stage">
-      <div class="view" id="view">
-        <canvas id="out"></canvas>
-        <canvas id="ghost"></canvas>
-        <canvas id="orig"></canvas>
-        <button class="origbtn" id="origBtn" aria-pressed="false" disabled>see original</button>
+      <div class="vbar" role="group" aria-label="view">
+        <button id="pairBtn" aria-pressed="false">side by side</button>
+        <button id="swapBtn" hidden>swap ⇄</button>
+      </div>
+      <div class="ratios" id="ratios" role="group" aria-label="frame size" hidden>
+        <button data-r="4:3" aria-pressed="true"><canvas></canvas><span>4:3</span></button>
+        <button data-r="16:9" aria-pressed="false"><canvas></canvas><span>16:9</span></button>
+        <button data-r="9:16" aria-pressed="false"><canvas></canvas><span>9:16</span></button>
+      </div>
+      <div class="pair" id="pair">
+        <div class="opane" id="opane" data-cur="pic"><canvas id="orig2" role="img" aria-label="original photo, drag to move and scroll to zoom"></canvas><button class="oreset" id="oreset" data-cur="pick" hidden>reset</button></div>
+        <div class="view" id="view" data-cur="pic">
+          <canvas id="out"></canvas>
+          <canvas id="ghost"></canvas>
+          <canvas id="orig"></canvas>
+          <button class="origbtn" data-cur="pick" id="origBtn" aria-pressed="false" disabled>see original</button>
+        </div>
       </div>
       <span class="hint" id="hint"></span>
       <span class="msg" id="msg" role="status" aria-live="polite"></span>
@@ -218,6 +262,64 @@
   let bitmap = null, srcLo = null, srcHi = null, raf = 0, settleT = 0, msgT = 0, exportSize = touch ? 1080 : 2000;
   let st = { tile: 2.6, zoom: .8, rot: 0, cx: .5, cy: .5 }, seed = 1, hist = [], hi = -1, hashFirst = readHash();
 
+  // ---------- frame: in side by side, each picture is cut to fill exactly half of the chosen ratio ----------
+  let ratio = '4:3';
+  const frameAR = (r = ratio) => { const [a, b] = r.split(':'); return a / b; };
+  const isTwo = () => $('pair').classList.contains('two'), isCol = () => $('pair').classList.contains('col'), isRev = () => $('pair').classList.contains('rev');
+  const stacks = r => frameAR(r) < 1;                  // a tall frame starts top and bottom, a wide one left and right
+  const halfAR = (r, col = isCol()) => col ? frameAR(r) * 2 : frameAR(r) / 2;
+  function crop(a) {                                   // centre crop of the photo to aspect a
+    const W = bitmap.width, H = bitmap.height, w = Math.max(2, Math.round(Math.min(W, H * a))), h = Math.max(2, Math.round(Math.min(H, W / a)));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bitmap, (W - w) / 2, (H - h) / 2, w, h, 0, 0, w, h);
+    return c;
+  }
+  function sources() {
+    const pic = isTwo() ? crop(halfAR()) : bitmap;
+    srcLo = Mosaic.fromBitmap(pic, LO); srcHi = Mosaic.fromBitmap(pic, HI);
+    orig.width = srcHi.w; orig.height = srcHi.h; orig.getContext('2d').drawImage(srcHi.canvas, 0, 0);
+    drawOrig();
+  }
+  // the original can be moved and zoomed inside its half: x, y is the centre of what you see (0-1), z how far in
+  let fo = { x: .5, y: .5, z: 1 }, prevT = 0;
+  function cut(a) {
+    const W = bitmap.width, H = bitmap.height, w = Math.min(W, H * a) / fo.z, h = Math.min(H, W / a) / fo.z;
+    fo.x = clamp(fo.x, w / 2 / W, 1 - w / 2 / W); fo.y = clamp(fo.y, h / 2 / H, 1 - h / 2 / H);
+    return { x: fo.x * W - w / 2, y: fo.y * H - h / 2, w, h };
+  }
+  function framed(a, max) {                            // that cut as its own canvas, no bigger than max on the long side
+    const r = cut(a), s = max ? Math.min(1, max / Math.max(r.w, r.h)) : 1, c = document.createElement('canvas');
+    c.width = Math.max(2, Math.round(r.w * s)); c.height = Math.max(2, Math.round(r.h * s));
+    c.getContext('2d').drawImage(bitmap, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+    return c;
+  }
+  function drawOrig() {
+    if (!bitmap || !srcHi) return;
+    const c = $('orig2'); if (c.width !== srcHi.w || c.height !== srcHi.h) { c.width = srcHi.w; c.height = srcHi.h; }
+    const r = cut(isTwo() ? halfAR(ratio) : bitmap.width / bitmap.height);
+    c.getContext('2d').drawImage(bitmap, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+    $('oreset').hidden = fo.z === 1 && Math.abs(fo.x - .5) < .002 && Math.abs(fo.y - .5) < .002;
+  }
+  // both pictures into one canvas: original first (left or top) unless swapped
+  function compose(ctx, W, H, first, second, col = isCol()) {
+    const w = col ? W : Math.round(W / 2), h = col ? Math.round(H / 2) : H;
+    const parts = isRev() ? [second, first] : [first, second];
+    ctx.drawImage(parts[0], 0, 0, w, h);
+    ctx.drawImage(parts[1], col ? 0 : w, col ? h : 0, col ? W : W - w, col ? H - h : H);
+  }
+  // the little screens: a real tiny render of each ratio
+  function previews() {
+    if (!bitmap || !isTwo()) return;
+    document.querySelectorAll('#ratios button').forEach(b => {
+      const r = b.dataset.r, A = frameAR(r), H = A < 1 ? 64 : A > 1.5 ? 40 : 48, W = Math.round(H * A), k = 2;
+      const col = r === ratio ? isCol() : stacks(r);
+      const c = b.querySelector('canvas'), src = Mosaic.fromBitmap(crop(halfAR(r, col)), 120), m = document.createElement('canvas');
+      Mosaic.render(src, st, m, false);
+      c.width = W * k; c.height = H * k; c.style.width = W + 'px'; c.style.height = H + 'px';
+      compose(c.getContext('2d'), W * k, H * k, framed(halfAR(r, col), 240), m, col);
+    });
+  }
+
   // ---------- state <-> controls, and the shareable link ----------
   function labels() { $('tileO').textContent = st.tile.toFixed(1) + '%'; $('zoomO').textContent = st.zoom.toFixed(2) + '×'; $('rotO').textContent = Math.round(st.rot) + '°'; }
   function sync() { ctl.tile.value = st.tile; ctl.zoom.value = st.zoom; ctl.rot.value = Math.round(st.rot); labels(); }
@@ -234,13 +336,13 @@
   function paint(sharp) {
     const src = sharp ? srcHi : srcLo; if (!src) return;
     Mosaic.render(src, st, out, false);
-    view.style.setProperty('--ar', (src.w / src.h).toFixed(4));
+    $('pair').style.setProperty('--ar', (src.w / src.h).toFixed(4));
   }
   function change() {                                  // call after any edit to st
     showOrig(false); labels(); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(false));
     clearTimeout(settleT); settleT = setTimeout(settle, 170);
   }
-  function settle() { paint(true); const h = hist[hi]; if (h) { Object.assign(h, st); drawThumb(h); } writeHash(); }
+  function settle() { paint(true); const h = hist[hi]; if (h) { Object.assign(h, st); drawThumb(h); } writeHash(); previews(); }
   // crossfade: freeze what is on screen, draw the new look underneath, fade the old one away
   function swap(apply) {
     showOrig(false);
@@ -249,6 +351,7 @@
     apply(); sync(); paint(true); writeHash();
     if (had) { void ghost.offsetWidth; ghost.style.transition = 'opacity .7s var(--ease)'; ghost.style.opacity = 0; }
     const h = hist[hi]; if (h) drawThumb(h);
+    previews();
   }
 
   // ---------- looks history ----------
@@ -261,7 +364,7 @@
     const box = $('hist'); box.replaceChildren();
     const lab = document.createElement('span'); lab.className = 'histlab'; lab.textContent = 'your looks'; box.append(lab);
     hist.forEach((h, i) => {
-      const b = document.createElement('button'); b.className = i === hi ? 'on' : ''; b.setAttribute('aria-label', 'look ' + (i + 1));
+      const b = document.createElement('button'); b.className = i === hi ? 'on' : ''; b.dataset.cur = 'pic'; b.setAttribute('aria-label', 'look ' + (i + 1));
       if (h.th) b.append(h.th); b.onclick = () => go(i); box.append(b);
     });
     $('undo').disabled = hi <= 0;
@@ -284,15 +387,14 @@
 
   // ---------- loading a picture ----------
   async function load(bmp, look) {
-    bitmap = bmp; srcLo = Mosaic.fromBitmap(bmp, LO); srcHi = Mosaic.fromBitmap(bmp, HI);
-    orig.width = srcHi.w; orig.height = srcHi.h; orig.getContext('2d').drawImage(srcHi.canvas, 0, 0);
+    bitmap = bmp; fo = { x: .5, y: .5, z: 1 }; sources();
     studio.classList.add('has'); out.width = 0;
     ['shuffle', 'origBtn', 'adjust', 'saveQ', 'save', 'share', 'copy', 'link', 'again'].forEach(i => $(i).disabled = false); showOrig(false);
     hist = []; hi = -1; seed = (Math.random() * 1e6) | 0;
     let l = hashFirst ? { ...hashFirst } : look || null;   // a shared link wins over the example's own look
     if (!l) { const k = Mosaic.look(seed); l = { tile: st.tile, zoom: k.zoom, rot: k.rot % 60, cx: k.cx, cy: k.cy }; }
     hashFirst = null; st = { tile: l.tile ?? st.tile, zoom: l.zoom, rot: l.rot, cx: l.cx, cy: l.cy };
-    push(); sync(); paint(true); drawThumb(hist[0]); renderHist(); writeHash();
+    push(); sync(); paint(true); previews(); drawThumb(hist[0]); renderHist(); writeHash();
     $('hint').textContent = touch ? 'drag to move · pinch to zoom · twist to turn' : 'drag to move · scroll to zoom · space to shuffle · c for original';
     $('hint').classList.remove('gone'); setTimeout(() => $('hint').classList.add('gone'), 7000);
   }
@@ -377,7 +479,7 @@
   });
   $('shuffle').onclick = shuffle;
   $('undo').onclick = () => go(hi - 1);
-  $('adjust').onclick = () => { const o = side.classList.toggle('open'); studio.classList.toggle('drawer', o); if (o) view.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); $('adjust').setAttribute('aria-expanded', o); $('adjust').firstElementChild.textContent = o ? 'close' : 'adjust'; };
+  $('adjust').onclick = () => { const o = side.classList.toggle('open'); studio.classList.toggle('drawer', o); if (o) $('pair').scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); $('adjust').setAttribute('aria-expanded', o); $('adjust').firstElementChild.textContent = o ? 'close' : 'adjust'; };
   $('again').onclick = () => { studio.classList.remove('has'); out.width = 0; bitmap = srcLo = srcHi = null; $('file').value = ''; side.classList.remove('open'); studio.classList.remove('drawer');
     ['shuffle', 'origBtn', 'adjust', 'saveQ', 'save', 'share', 'copy', 'link', 'again', 'undo'].forEach(i => $(i).disabled = true); $('hist').replaceChildren(); history.replaceState(null, '', location.pathname); };
 
@@ -387,6 +489,91 @@
   ob.addEventListener('pointerdown', e => e.stopPropagation());
   ob.addEventListener('click', () => showOrig(!view.classList.contains('cmp')));
 
+  // side by side: original first (left or top) unless swapped
+  const pair = $('pair');
+  function layout() {
+    const two = isTwo(), col = isCol();
+    $('pairBtn').setAttribute('aria-pressed', two); $('swapBtn').hidden = $('ratios').hidden = !two;
+    $('swapBtn').textContent = col ? 'swap ⇅' : 'swap ⇄';
+    pair.style.setProperty('--fr', frameAR().toFixed(4));
+    document.querySelectorAll('#ratios button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === ratio));
+    document.querySelectorAll('#sizes button').forEach(b => b.title = two ? 'short side in pixels' : 'long side in pixels');
+  }
+  function reframe() {                                  // the halves changed shape: cut the photo again and redraw
+    showOrig(false); layout(); if (!bitmap) return;
+    ghost.style.transition = 'none'; ghost.style.opacity = 0;
+    sources(); paint(true); previews(); const h = hist[hi]; if (h) drawThumb(h);
+  }
+  let hintT = 0;
+  $('pairBtn').onclick = () => morph(() => {
+    pair.classList.toggle('two'); reframe();
+    if (!isTwo()) return;
+    const h = $('hint'); h.textContent = touch ? 'drag or pinch either picture to frame it' : 'drag or scroll either picture to frame it';
+    h.classList.remove('gone'); clearTimeout(hintT); hintT = setTimeout(() => h.classList.add('gone'), 7000);
+  });
+  $('swapBtn').onclick = () => morph(() => { pair.classList.toggle('rev'); layout(); previews(); });
+  document.querySelectorAll('#ratios button').forEach(b => b.onclick = () => morph(() => { ratio = b.dataset.r; pair.classList.toggle('col', stacks(ratio)); reframe(); }));
+
+  // ---------- the new layout grows out of the middle, hexagon by hexagon, over the old one ----------
+  let endMorph = null;
+  function shot(box) {                                  // what the pictures look like right now, placed inside the stage
+    return ['orig2', 'out'].map($).filter(c => c.width && c.offsetParent && c.getBoundingClientRect().width).map(c => {
+      const r = c.getBoundingClientRect(), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0);
+      return { c: k, x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
+    });
+  }
+  function morph(apply) {
+    if (endMorph) endMorph();
+    const stage = $('stage');
+    if (!bitmap || reduce) return apply();
+    const b0 = stage.getBoundingClientRect(), old = shot(b0); apply();
+    const box = stage.getBoundingClientRect(), now = shot(box); if (!now.length) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = stage.clientWidth, H = stage.clientHeight;
+    const cv = document.createElement('canvas'); cv.className = 'reveal'; cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.cssText = 'left:0;top:0;width:' + W + 'px;height:' + H + 'px'; stage.append(cv); pair.style.opacity = 0;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const x0 = Math.min(...now.map(p => p.x)), y0 = Math.min(...now.map(p => p.y)), x1 = Math.max(...now.map(p => p.x + p.w)), y1 = Math.max(...now.map(p => p.y + p.h));
+    const mx = (x0 + x1) / 2, my = (Math.max(y0, -box.top) + Math.min(y1, innerHeight - box.top)) / 2, R = innerWidth <= 860 ? 7 : 11, dx = Math.sqrt(3) * R, dy = 1.5 * R, far = Math.hypot(x1 - mx, Math.max(my - y0, y1 - my)) || 1, hex = [];
+    for (let j = -Math.ceil((my - y0) / dy) - 1; j <= Math.ceil((y1 - my) / dy) + 1; j++)
+      for (let i = -Math.ceil((mx - x0) / dx) - 2; i <= Math.ceil((x1 - mx) / dx) + 1; i++) {
+        const x = mx + (i + (j & 1) / 2) * dx, y = my + j * dy; hex.push({ x, y, at: Math.hypot(x - mx, y - my) / far * 520 });
+      }
+    const t0 = performance.now(); let id = 0, guard = 0;
+    const done = () => { cancelAnimationFrame(id); clearTimeout(guard); cv.remove(); pair.style.opacity = ''; endMorph = null; };
+    endMorph = done; guard = setTimeout(done, 1500);
+    const frame = () => {
+      const t = performance.now() - t0; if (t > 820) return done();
+      g.clearRect(0, 0, W, H); g.globalAlpha = Math.max(0, 1 - t / 600); old.forEach(p => g.drawImage(p.c, p.x, p.y, p.w, p.h)); g.globalAlpha = 1;
+      g.save(); g.beginPath();
+      for (const h of hex) {
+        let k = clamp((t - h.at) / 260, 0, 1); if (!k) continue; k = (1 - Math.pow(1 - k, 3)) * (R + .8);
+        g.moveTo(h.x, h.y - k); for (let a = 1; a < 6; a++) g.lineTo(h.x + k * Math.sin(a * Math.PI / 3), h.y - k * Math.cos(a * Math.PI / 3)); g.closePath();
+      }
+      g.clip(); now.forEach(p => g.drawImage(p.c, p.x, p.y, p.w, p.h)); g.restore();
+      id = requestAnimationFrame(frame);
+    };
+    frame();
+  }
+
+  // ---------- move and zoom the original inside its half ----------
+  const op = $('opane'), oc = new Map(); let og = null;
+  const oMoved = () => { drawOrig(); clearTimeout(prevT); prevT = setTimeout(previews, 180); $('hint').classList.add('gone'); };
+  const oStart = () => { const p = [...oc.values()]; og = p.length > 1 ? { mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, z: fo.z } : p.length ? { mx: p[0].x, my: p[0].y } : null; };
+  op.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; if (endMorph) endMorph(); try { op.setPointerCapture(e.pointerId); } catch (_) {} oc.set(e.pointerId, { x: e.clientX, y: e.clientY }); oStart(); });
+  op.addEventListener('pointermove', e => {
+    if (!oc.has(e.pointerId) || !og || !bitmap) return;
+    oc.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = [...oc.values()]; let mx = p[0].x, my = p[0].y;
+    if (p.length > 1) { mx = (p[0].x + p[1].x) / 2; my = (p[0].y + p[1].y) / 2; fo.z = clamp(og.z * (Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1) / og.d, 1, 5); }
+    const r = cut(halfAR(ratio));
+    fo.x -= (mx - og.mx) * r.w / op.clientWidth / bitmap.width; fo.y -= (my - og.my) * r.h / op.clientHeight / bitmap.height;
+    og.mx = mx; og.my = my; oMoved();
+  });
+  const oEnd = e => { oc.delete(e.pointerId); oStart(); };
+  op.addEventListener('pointerup', oEnd); op.addEventListener('pointercancel', oEnd);
+  op.addEventListener('wheel', e => { e.preventDefault(); if (!bitmap) return; fo.z = clamp(fo.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), 1, 5); oMoved(); }, { passive: false });
+  $('oreset').onclick = () => { fo = { x: .5, y: .5, z: 1 }; oMoved(); };
+
   // a mouse click leaves a button focused, which would swallow the space bar; let go of it
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
   addEventListener('keydown', e => {
@@ -395,7 +582,7 @@
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? go(hi + 1) : go(hi - 1); return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); go(hi + 1); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'KeyC') showOrig(!view.classList.contains('cmp'));
+    if (e.code === 'KeyC' && !pair.classList.contains('two')) showOrig(!view.classList.contains('cmp'));
     if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'SUMMARY') { e.preventDefault(); shuffle(); }
   });
 
@@ -406,13 +593,21 @@
   async function exportBlob() {
     if (!bitmap) return null;
     await new Promise(r => setTimeout(r, 30));
-    const c = document.createElement('canvas'); Mosaic.render(Mosaic.fromBitmap(bitmap, exportSize, true), st, c, false);
+    let c = document.createElement('canvas');
+    if (!isTwo()) Mosaic.render(Mosaic.fromBitmap(bitmap, exportSize, true), st, c, false);
+    else {                                             // the whole frame; the size button sets its short side (1080 = a reel)
+      const A = frameAR(), W = Math.round(A >= 1 ? exportSize * A : exportSize), H = Math.round(A >= 1 ? exportSize : exportSize / A);
+      const pic = crop(halfAR()), m = document.createElement('canvas');
+      Mosaic.render(Mosaic.fromBitmap(pic, isCol() ? Math.max(W, H / 2) : Math.max(W / 2, H), true), st, m, false);
+      c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; compose(g, W, H, framed(halfAR(ratio)), m);
+    }
     return new Promise(r => c.toBlob(r, 'image/png'));
   }
   const hit = n => { try { window.goatcounter && goatcounter.count && goatcounter.count({ path: n, title: n, event: true }); } catch (_) {} };
   async function download() {
     hit('export-mosaic-png'); say('rendering…', 5000); const b = await exportBlob(); if (!b) return;
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mosaic.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('saved');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = isTwo() ? 'mosaic-' + ratio.replace(':', 'x') + '.png' : 'mosaic.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('saved');
   }
   $('save').onclick = download; $('saveQ').onclick = download;
   const canShareFile = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
@@ -440,7 +635,7 @@
     bmps.forEach((bmp, i) => {
       const d = Mosaic.samples[i], l = Mosaic.look(d.look), c = document.createElement('canvas'), b = document.createElement('button');
       Mosaic.render(Mosaic.fromBitmap(bmp, 220), { tile: 2.2, zoom: l.zoom, rot: l.rot, cx: l.cx, cy: l.cy }, c, false);
-      b.setAttribute('aria-label', 'start from example ' + (i + 1)); b.append(c);
+      b.setAttribute('aria-label', 'start from example ' + (i + 1)); b.dataset.cur = 'pic'; b.append(c);
       b.onclick = () => load(bmp, { tile: 2.2, zoom: l.zoom, rot: l.rot % 60, cx: l.cx, cy: l.cy });
       box.append(b);
     });
