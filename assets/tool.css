@@ -1,6 +1,9 @@
 /* shared by the ascii, eyes and overlays pages */
-h1{font:800 clamp(64px,13vw,220px)/.8 var(--sans);letter-spacing:-.055em;padding:1.6vw 0 0 .8vw;white-space:nowrap;text-transform:none;overflow:hidden;height:calc(13vw*1.02)}
+h1{font:800 clamp(64px,13vw,220px)/.8 var(--sans);letter-spacing:-.055em;padding:1.6vw 0 0 .8vw;white-space:nowrap;text-transform:none;overflow:hidden;height:calc(13vw*.86)}
 h1 span{display:block;transform:translateY(100%);animation:up 1.2s var(--ease) .1s forwards}
+/* letters stand on the line under the title. the clip is only for the rise: after it, a tail like the y in overlays hangs across the line */
+h1{position:relative;z-index:2;pointer-events:none;animation:untail 0s 1.35s forwards}
+@keyframes untail{to{overflow:visible}}
 @keyframes up{to{transform:none}}
 [hidden]{display:none!important}
 .studio{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
@@ -38,7 +41,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--ink)
 .pair-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .pair-btns .btn{width:auto;margin:0}
 @media (max-width:860px){
-  h1{font-size:17.6vw;height:calc(17.6vw*1.02);padding-left:4vw}
+  h1{font-size:17.6vw;height:calc(17.6vw*.86);padding-left:4vw}
   .studio{grid-template-columns:minmax(0,1fr)}
   .stage{order:-1;padding:14px;min-height:0;border-bottom:1px solid var(--ink)}
   .side{border-right:0}
