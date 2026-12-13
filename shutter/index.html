@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slow shutter effect for videos and photos, free by guruthlesss</title>
+<meta name="description" content="Add a slow shutter look to a video or photo: light trails, motion smear, echo, or a pan, zoom or spin blur. Free, in your browser, nothing uploaded.">
+<!-- seo -->
+<link rel="canonical" href="https://wakeupguruu.github.io/guruthlesss/shutter/">
+<meta name="theme-color" content="#fafaf8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guruthlesss">
+<meta property="og:title" content="Slow shutter effect for videos and photos, free by guruthlesss">
+<meta property="og:description" content="Add a slow shutter look to a video or photo: light trails, motion smear, echo, or a pan, zoom or spin blur. Free, in your browser, nothing uploaded.">
+<meta property="og:url" content="https://wakeupguruu.github.io/guruthlesss/shutter/">
+<meta property="og:image" content="https://wakeupguruu.github.io/guruthlesss/assets/og/shutter.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebApplication", "name": "Slow shutter effect", "url": "https://wakeupguruu.github.io/guruthlesss/shutter/", "description": "Add a slow shutter look to a video or photo: light trails, motion smear, echo, or a pan, zoom or spin blur. Free, in your browser, nothing uploaded.", "image": "https://wakeupguruu.github.io/guruthlesss/assets/og/shutter.jpg", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "guruthlesss", "item": "https://wakeupguruu.github.io/guruthlesss/"}, {"@type": "ListItem", "position": 2, "name": "Slow shutter effect", "item": "https://wakeupguruu.github.io/guruthlesss/shutter/"}]}]</script>
+<!-- /seo -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/tool.css">
+<script src="../assets/transition.js"></script>
+</head>
+<body>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">006 / slow shutter</span><span class="hide-s">motion → trails</span><span>nothing is uploaded</span></div>
+<h1 aria-label="shutter"><span>shutter</span></h1>
+<main class="studio">
+  <aside class="side" id="side">
+    <div class="blk"><div class="cap">look</div><div class="chips" id="looks"></div></div>
+    <div class="blk"><div class="cap">drag</div><div class="chips" id="drags"></div></div>
+    <div class="blk"><div class="cap">colour</div><div class="chips" id="tones"></div></div>
+    <div class="blk"><div class="cap">frame</div><div class="chips" id="frames"></div></div>
+    <div class="blk">
+      <div class="row"><label for="len">shutter</label><output id="lenO"></output></div><input id="len" type="range" min="2" max="30" step="1" value="18">
+      <div class="row"><label for="amount">drag amount</label><output id="amountO"></output></div><input id="amount" type="range" min="0" max="1" step="0.02" value="0.5">
+      <div class="row"><label for="exp">exposure</label><output id="expO"></output></div><input id="exp" type="range" min="-1" max="1" step="0.02" value="0">
+      <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
+    </div>
+    <div class="blk">
+      <button class="btn solid" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
+      <button class="btn" id="vid" disabled hidden><span id="vidL">download video</span><span>↓</span></button>
+      <button class="btn" id="again" disabled><span>new photo or video</span><span>+</span></button>
+    </div>
+  </aside>
+  <section class="stage" id="stage">
+    <label class="drop" id="drop" data-cur="drop"><b>drop a photo or video</b><span class="or">or tap to choose · paste works too</span><input id="file" type="file" accept="image/*,video/*"></label>
+    <div class="pair-btns" id="starts"><button class="btn" id="example">try an example</button><button class="btn" id="cam">use camera</button></div>
+    <div class="view" id="view" data-cur="pic" hidden><canvas id="out"></canvas></div>
+    <span class="hint" id="hint"></span><span class="msg" id="msg" role="status" aria-live="polite"></span>
+  </section>
+</main>
+<!-- about -->
+<section class="about" aria-label="how it works">
+<div><h2>Slow shutter and motion blur for videos and photos</h2><p>shutter lays the last moments of a clip over each other, the way a camera does when its shutter stays open. A photo can be panned, zoomed or spun to blur it.</p></div>
+<div><h3>how to use it</h3><ol><li>Choose a video or photo, use the camera, or try the example.</li><li>Pick light trails, smear, dark trails or echo, and set how long the shutter stays open.</li><li>Save a frame, or download the video.</li></ol></div>
+<div><h3>questions</h3><dl><dt>Is my photo or video uploaded?</dt><dd>No. Everything happens inside your browser, so your file never leaves your phone or computer.</dd><dt>Is it free?</dt><dd>Yes. There is no account, no sign-up and no watermark.</dd><dt>Does it work on a photo?</dt><dd>Yes. Choose pan, zoom or spin to blur it as if the camera moved.</dd></dl></div>
+<nav><h3>more tools</h3><ul><li><a href="../mosaic/">Hexagon mosaic maker <span>→</span></a></li><li><a href="../dvd/">DVD and CRT filter <span>→</span></a></li><li><a href="../ascii/">ASCII art generator <span>→</span></a></li><li><a href="../overlays/">ASCII video overlays <span>→</span></a></li><li><a href="../track/">Blob tracking video effect <span>→</span></a></li></ul></nav>
+</section>
+<!-- /about -->
+<div class="foot"><span>© 2026 guruthlesss</span></div>
+<script src="../assets/betta.js"></script>
+<script src="../assets/tool.js"></script>
+<script src="../assets/player.js"></script>
+<script src="../assets/shutter.js"></script>
+<script src="../assets/remove.js"></script>
+<script src="../assets/cursor.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
+  const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const st = { look: 'light', drag: 'none', tone: 'colour', frame: 'own', len: 18, amount: .5, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, audioCtx = null, audioDest = null, url = '', msgT = 0, last = 0, demo = false, held = false, clock = 0, before = 0, autoDrag = false;
+  const trail = Shutter.create(touch ? 720 : 1280);
+  const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
+  const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
+  const isVid = () => src && src.tagName === 'VIDEO';
+  // the example is our own butterflies, redrawn every frame so there is something to follow
+  const fly = (t, to = src) => Betta.draw(to.getContext('2d'), 540, 720, t, 'colour', '#000000', 1, 'butterfly');
+  const moving = () => isVid() || demo;
+  const opts = () => ({ look: st.look, drag: st.drag, tone: st.tone, len: st.len, amount: st.amount, exposure: st.exp, zoom: st.zoom, pan: st.pan });
+  const stopped = () => demo ? held : isVid() && src.paused;
+  function paint(hold) {
+    if (demo) fly(clock);
+    const a = ar(), [W, H] = Tool.size(a, touch ? 540 : 720);
+    if (out.width !== W || out.height !== H) { out.width = W; out.height = H; view.style.setProperty('--ar', a.toFixed(4)); }
+    if (moving() && !hold) trail.push(src, sw, sh);
+    trail.draw(g, W, H, src, sw, sh, opts());
+  }
+  function loop(now) {
+    raf = 0; if (!src) return;
+    if (demo && !held && before) clock = (clock + Math.min(.1, (now - before) / 1000)) % Betta.T;
+    before = now;
+    if (now - last >= (Tool.busy ? 90 : 31) && !document.hidden) { last = now; if (!stopped()) paint(false); if (!moving() || stopped()) return; }
+    raf = requestAnimationFrame(loop);
+  }
+  const redraw = () => { last = 0; before = 0; if (src && stopped()) paint(true); if (!raf) raf = requestAnimationFrame(loop); };
+  const labels = () => { $('lenO').textContent = (st.len / 30).toFixed(2) + 's'; $('amountO').textContent = Math.round(st.amount * 100); $('expO').textContent = (st.exp > 0 ? '+' : '') + Math.round(st.exp * 100); $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
+
+  Tool.chips($('looks'), [['light', 'light trails'], ['smear', 'smear'], ['dark', 'dark trails'], ['echo', 'echo']], st.look, v => { st.look = v; redraw(); });
+  Tool.chips($('drags'), [['none', 'none'], ['pan', 'pan'], ['zoom', 'zoom'], ['spin', 'spin']], st.drag, v => { st.drag = v; autoDrag = false; redraw(); });
+  Tool.chips($('tones'), [['colour', 'colour'], ['mono', 'black and white']], st.tone, v => { st.tone = v; redraw(); });
+  Tool.chips($('frames'), [['own', 'original'], ['9:16', '9:16'], ['4:3', '4:3'], ['16:9', '16:9'], ['1:1', '1:1']], st.frame, v => { st.frame = v; redraw(); });
+  ['len', 'amount', 'exp', 'zoom'].forEach(k => $(k).addEventListener('input', () => { st[k] = +$(k).value; labels(); redraw(); }));
+  const pickDrag = v => { st.drag = v; $('drags').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
+
+  function stopSource() {
+    if (rec) rec.cancel();
+    if (isVid()) src.pause();
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (url) { URL.revokeObjectURL(url); url = ''; }
+    cancelAnimationFrame(raf); raf = 0; src = null; audioDest = null; demo = false; trail.reset();
+  }
+  function show(el, w, h, isDemo) {
+    demo = !!isDemo; held = false; clock = 0;
+    src = el; sw = w; sh = h; st.pan = { x: .5, y: .5 };
+    // a photo cannot leave trails on its own, so start it off with a drag
+    if (!moving() && st.drag === 'none') { pickDrag('pan'); autoDrag = true; } else if (moving() && autoDrag) { pickDrag('none'); autoDrag = false; }
+    $('drop').hidden = $('starts').hidden = true; view.hidden = false;
+    ['save', 'again'].forEach(i => $(i).disabled = false);
+    $('vid').hidden = $('vid').disabled = !moving(); $('saveL').textContent = moving() ? 'save this frame' : 'download png';
+    $('vidL').textContent = stream ? 'record video' : demo ? 'download video (8s)' : 'download video';
+    $('hint').textContent = moving() ? 'drag to move · scroll to zoom' : 'a photo does not move, so drag it: pan, zoom or spin';
+    redraw();
+  }
+  async function video(v) {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+    try { await v.play(); } catch (_) { v.muted = true; await v.play().catch(() => {}); }
+    show(v, v.videoWidth, v.videoHeight);
+  }
+  async function open(f) {
+    if (!f) return;
+    const vid = /^video\//.test(f.type);
+    if (!vid && !/^image\//.test(f.type)) return say('that is not a photo or video');
+    try {
+      say('opening…', 4000);
+      if (vid) {
+        stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        try {                                                  // keep the sound for the export, silent in the preview
+          audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); audioDest = audioCtx.createMediaStreamDestination(); audioCtx.createMediaElementSource(v).connect(audioDest);
+        } catch (_) { audioDest = null; v.muted = true; }
+        const keep = audioDest; await video(v); audioDest = keep;
+      } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
+      say('ready', 900);
+    } catch (_) { say('could not open that file', 2500); }
+  }
+  $('file').addEventListener('change', e => open(e.target.files[0]));
+  const stage = $('stage');
+  ['dragenter', 'dragover'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(n => stage.addEventListener(n, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+  stage.addEventListener('drop', e => open(e.dataTransfer.files[0]));
+  addEventListener('paste', e => open([...(e.clipboardData?.files || [])][0]));
+  $('example').onclick = () => { stopSource(); const c = document.createElement('canvas'); c.width = 540; c.height = 720; show(c, 540, 720, true); };
+  $('cam').onclick = async () => {
+    try {
+      stopSource(); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } } });
+      const v = document.createElement('video'); v.srcObject = stream; v.muted = true; v.playsInline = true; await video(v);
+    } catch (_) { say('no camera, or permission was not given', 3000); }
+  };
+  $('again').onclick = () => { stopSource(); view.hidden = true; $('drop').hidden = $('starts').hidden = false; $('file').value = ''; $('hint').textContent = ''; $('vid').hidden = true; ['save', 'again'].forEach(i => $(i).disabled = true); };
+
+  // drag moves the picture inside the frame
+  let drag = null;
+  view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, p: { ...st.pan } }; });
+  view.addEventListener('pointermove', e => {
+    if (!drag || !src) return;
+    const r = view.getBoundingClientRect(), a = ar(), s = Math.max(a / sw, 1 / sh) * st.zoom, ox = sw * s - a, oy = sh * s - 1;
+    if (ox > 1e-4) st.pan.x = clamp(drag.p.x - (e.clientX - drag.x) / r.width * a / ox, 0, 1);
+    if (oy > 1e-4) st.pan.y = clamp(drag.p.y - (e.clientY - drag.y) / r.height / oy, 0, 1);
+    redraw();
+  });
+  view.addEventListener('pointerup', () => drag = null); view.addEventListener('pointercancel', () => drag = null);
+  view.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * Math.exp(-e.deltaY * .0016), 1, 3); $('zoom').value = st.zoom; labels(); redraw(); }, { passive: false });
+
+  // the download is what is on screen, at full size
+  $('save').onclick = async () => {
+    const c = document.createElement('canvas'), [W, H] = Tool.size(ar(), 1080); c.width = W; c.height = H;
+    trail.draw(c.getContext('2d'), W, H, src, sw, sh, opts());
+    Tool.hit('export-shutter-png'); Tool.download(await Tool.png(c), 'slow-shutter.png'); say('saved');
+  };
+  // the download works on its own copy of the video and its own trail, so the preview stays yours while it saves
+  let starting = false;
+  $('vid').onclick = async () => {
+    if (rec) { stream ? rec.stop() : rec.cancel(); return; }
+    if (starting) return; starting = true;
+    const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), clip = isVid(), live = !!stream, o = opts(), t = Shutter.create(1280), w = sw, h = sh, isDemo = demo;
+    Tool.progress('getting ready', 0);
+    let copy = null, from = src;
+    try {
+      if (clip) { copy = await Tool.clone(src); from = copy.video; if (!live) from.loop = false; }
+      else { from = document.createElement('canvas'); from.width = 540; from.height = 720; }
+    } catch (_) { starting = false; Tool.progress(null); return say('could not read that video', 2600); }
+    let shot = -1;
+    const frame = secs => { if (secs - shot >= 1 / 31) { shot = secs; if (isDemo) fly(secs, from); t.push(from, w, h); } t.draw(x, W, H, from, w, h, o); };
+    if (!moving()) return;
+    rec = Tool.record(c, frame, clip ? 0 : 8, copy && copy.audio, clip ? (live ? 0 : from.duration) : 8);
+    starting = false;
+    if (!rec) { if (copy) copy.stop(); Tool.progress(null); return say('this browser cannot record video', 2600); }
+    $('vidL').textContent = live ? 'stop and save' : 'saving… tap to cancel';
+    if (clip && !live) { from.onended = () => rec && rec.stop(); await from.play().catch(() => {}); }
+    const got = await rec.done; rec = null; if (copy) copy.stop();
+    $('vidL').textContent = stream ? 'record video' : demo ? 'download video (8s)' : 'download video';
+    if (!got) return say('cancelled');
+    Tool.hit('export-shutter-video'); Tool.download(got.blob, 'slow-shutter.' + got.ext); say('saved');
+  };
+  labels();
+  Player(view, {
+    get: () => moving() ? { playing: !stopped(), t: demo ? clock : src.currentTime, d: demo ? Betta.T : stream ? 0 : src.duration } : null,
+    play: () => { if (demo) held = false; else src.play().catch(() => {}); redraw(); },
+    pause: () => { if (demo) held = true; else src.pause(); },
+    seek: t => { trail.reset(); if (demo) { clock = t; paint(false); } else { src.currentTime = t; src.addEventListener('seeked', () => paint(false), { once: true }); } }
+  });
+
+})();
+</script>
+<script src="../assets/mobile.js"></script>
+<script data-goatcounter="https://guruthlesss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

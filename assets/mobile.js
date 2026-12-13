@@ -135,7 +135,7 @@
     const blocks = [...side.querySelectorAll('.blk')].map(blk => ({ blk, title: (blk.querySelector(':scope > .cap') || { textContent: '' }).textContent.trim(), chips: blk.querySelector('.chips') }));
     const choices = names => blocks.filter(b => b.chips && names.includes(b.title));
     const borrow = list => list.forEach(b => { cap(b.title); const r = row(); lend(b.chips, r); const t = b.blk.querySelector('.txt'); if (t) lend(t, r); });
-    const look = choices(['characters', 'look', 'follow', 'creature']), colour = choices(['colour', 'line colour', 'joining lines']), frame = choices(['frame']);
+    const look = choices(['characters', 'look', 'follow', 'creature', 'drag']), colour = choices(['colour', 'line colour', 'joining lines']), frame = choices(['frame']);
     const actions = ['shuffle', 'undo', 'origBtn', 'power', 'origBtn2'].filter(byId), ratios = byId('ratios');
     const sliders = [...side.querySelectorAll('input[type=range]')].map(input => ({ input, name: (side.querySelector('label[for="' + input.id + '"]') || { textContent: input.id }).textContent.trim() }));
     const list = [];
