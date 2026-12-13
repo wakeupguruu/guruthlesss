@@ -68,3 +68,15 @@ a,button{color:inherit;font:inherit;text-transform:inherit;background:none;borde
 [data-cs=pic] .cur-ring{width:24px;height:24px;mix-blend-mode:normal;filter:drop-shadow(0 0 1.5px #000)}
 [data-cs=pic] .cur-ring polygon{stroke-opacity:1;fill-opacity:0}
 [data-cs=pic] .cur-core{opacity:0}
+
+/* the written guide under each tool: for people who scroll, and for search engines */
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));border-top:1px solid var(--ink);text-transform:none}
+.about>*{padding:28px 20px;border-right:1px solid var(--ink);margin:0}.about>*:last-child{border-right:0}
+.about h2{font:800 28px/1 var(--sans);letter-spacing:-.035em;margin:0 0 14px;text-transform:none}
+.about h3{font:inherit;color:var(--mute);margin:0 0 14px}
+.about p,.about dd,.about li{line-height:1.6}.about p{margin:0;color:var(--mute)}
+.about ol{margin:0;padding-left:20px}.about li{margin-bottom:8px}
+.about dl{margin:0}.about dt{margin-bottom:4px}.about dd{margin:0 0 14px;color:var(--mute)}
+.about ul{list-style:none;margin:0;padding:0}.about ul li{margin:0;border-bottom:1px solid var(--ink)}
+.about ul a{display:flex;justify-content:space-between;gap:10px;padding:10px 0}
+@media (max-width:860px){.about{grid-template-columns:1fr}.about>*{border-right:0;border-bottom:1px solid var(--ink)}.about>*:last-child{border-bottom:0}}

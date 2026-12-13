@@ -5,8 +5,22 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>guruthlesss</title>
-<meta name="description" content="Small free tools that run in your browser. Start with mosaic: turn any photo into a hexagon kaleidoscope.">
+<title>Free photo and video tools by guruthlesss</title>
+<meta name="description" content="I&#x27;m guruthlesss, and these are my free photo and video tools: hexagon mosaic, DVD and CRT filter, ASCII art, overlays and blob tracking.">
+<!-- seo -->
+<link rel="canonical" href="https://wakeupguruu.github.io/guruthlesss/">
+<meta name="theme-color" content="#fafaf8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="guruthlesss">
+<meta property="og:title" content="Free photo and video tools by guruthlesss">
+<meta property="og:description" content="I&#x27;m guruthlesss, and these are my free photo and video tools: hexagon mosaic, DVD and CRT filter, ASCII art, overlays and blob tracking.">
+<meta property="og:url" content="https://wakeupguruu.github.io/guruthlesss/">
+<meta property="og:image" content="https://wakeupguruu.github.io/guruthlesss/assets/og/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "guruthlesss", "url": "https://wakeupguruu.github.io/guruthlesss/", "description": "I'm guruthlesss, and these are my free photo and video tools: hexagon mosaic, DVD and CRT filter, ASCII art, overlays and blob tracking."}, {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Hexagon mosaic maker", "url": "https://wakeupguruu.github.io/guruthlesss/mosaic/"}, {"@type": "ListItem", "position": 2, "name": "DVD and CRT filter", "url": "https://wakeupguruu.github.io/guruthlesss/dvd/"}, {"@type": "ListItem", "position": 3, "name": "ASCII art generator", "url": "https://wakeupguruu.github.io/guruthlesss/ascii/"}, {"@type": "ListItem", "position": 4, "name": "ASCII video overlays", "url": "https://wakeupguruu.github.io/guruthlesss/overlays/"}, {"@type": "ListItem", "position": 5, "name": "Blob tracking video effect", "url": "https://wakeupguruu.github.io/guruthlesss/track/"}]}]</script>
+<!-- /seo -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -110,7 +124,7 @@
   <div class="card" data-cur="soon" tabindex="0"><span class="no">006</span><span class="lab">archive</span><div class="body"><span>006 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
 </div>
 
-<div class="foot"><span>© 2026 guruthlesss</span><a href="https://commons.wikimedia.org/wiki/File:Mac_DeMarco_2019_(48210650642)_(cropped).jpg" target="_blank" rel="noopener">card 003 photo: Paul Carless, CC BY 2.0, redrawn as text ↗</a>
+<div class="foot"><span>© 2026 guruthlesss</span><a href="about/">about →</a>
 </div>
 
 <script src="assets/engine.js"></script>
@@ -170,8 +184,9 @@
     if (!reduce) setInterval(() => { if (card.classList.contains('on') && !document.hidden && c.getBoundingClientRect().bottom > 0) paint(g, performance.now() / 1000); }, 83);
   };
   document.fonts.ready.then(() => {
-    // Mac DeMarco by Paul Carless, CC BY 2.0 (credited in the footer). one crop for the wide desktop card, one for the tall phone card
-    { const pic = new Image(), tall = matchMedia('(max-width:860px)').matches, W = tall ? 480 : 760, H = tall ? 640 : 560; pic.src = 'assets/card-ascii' + (tall ? '-tall' : '') + '.jpg'; pic.decode().then(() => small('art3', g => Ascii.draw(g, CW, CH, pic, W, H, { cols: tall ? 76 : 120, set: 'detail', fg: 'photo', bg: '#000000', contrast: 1.2 }), CW, CH)); }
+    // Mac DeMarco by Paul Carless, CC BY 2.0 (credited on the about page). one crop for the wide desktop card, one for the tall phone card
+    { const pic = new Image(), tall = matchMedia('(max-width:860px)').matches, W = tall ? 480 : 760, H = tall ? 640 : 560; pic.src = 'assets/card-ascii' + (tall ? '-tall' : '') + '.jpg'; document.getElementById('art3').style.background = 'url(' + pic.src + ') center/cover';   // never a black card: the photo stands in until the text is drawn
+      pic.onload = () => small('art3', g => Ascii.draw(g, CW, CH, pic, W, H, { cols: tall ? 76 : 120, set: 'detail', fg: 'photo', bg: '#000000', contrast: 1.2 }), CW, CH); }
     { const fly = document.createElement('canvas'), tracker = Track.create(); fly.width = CW; fly.height = CH;
       small('art6', (g, t) => { for (const s of t ? [t] : [2.9, 3]) { Betta.draw(fly.getContext('2d'), CW, CH, s, 'colour', '#000000', 1, 'butterfly'); tracker.draw(g, CW, CH, fly, CW, CH, { look: 'lines', find: 'light', ink: '#ffffff', links: true, sens: .7, max: 8, pad: 1.1 }); } }, CW, CH); }
     const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.style.opacity = 1; document.getElementById('art5').append(c);

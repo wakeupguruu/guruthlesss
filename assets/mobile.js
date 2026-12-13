@@ -8,7 +8,12 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .me-top,.me-dock{display:none}
+  .me-top,.me-dock,.me-sheet{display:none}
+  body.me>.about{display:none}
+  body.me .me-sheet.open{display:block;position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--paper)}
+  .me-close{position:sticky;top:0;display:block;width:100%;height:48px;padding:0 16px;text-align:right;border:0;border-bottom:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit}
+  .me-sheet .about{border-top:0}
+  .me-top .me-how{text-decoration:underline;text-underline-offset:4px}
   body.me{overflow:hidden;--top:48px;--dock:150px;padding:0!important}
   body.me.tuning{--top:0px}
   body.me .studio{position:fixed;top:var(--top);bottom:var(--dock);left:0;right:0;z-index:40;display:flex;flex-direction:column;min-height:0;margin:0;border:0;background:var(--paper);animation:none;opacity:1;transition:top .45s cubic-bezier(.2,.8,.2,1)}
@@ -74,7 +79,7 @@
   document.head.append(css);
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
-  const top = el('div', 'me-top'), back = el('button', '', '← ' + name), mid = el('span', '', 'nothing is uploaded'), saveBtn = el('button', 'me-save', 'save'); top.append(back, mid, saveBtn);
+  const top = el('div', 'me-top'), back = el('button', '', '← ' + name), mid = el('button', 'me-how', 'how it works'), saveBtn = el('button', 'me-save', 'save'); top.append(back, mid, saveBtn);
   const dock = el('div', 'me-dock'), control = el('div', 'me-control'), nav = el('div', 'me-nav'); nav.setAttribute('role', 'tablist'); dock.append(control, nav);
   const read = el('div', 'me-read'), tip = el('div', 'me-tip', 'drag to move · pinch to zoom'); document.body.append(top, dock, read, tip);
   let tipTimer = 0;
@@ -98,6 +103,14 @@
     const lift = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
     addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
   }
+
+  // the written guide lives under the tool on a wide screen; here it opens as a sheet over the editor
+  const guide = document.querySelector('.about'), sheet = el('div', 'me-sheet'), close = el('button', 'me-close', 'close ×'); sheet.append(close); document.body.append(sheet);
+  let home = null;
+  const shut = () => { if (!home) return; home.replaceWith(guide); home = null; sheet.classList.remove('open'); };
+  close.onclick = shut;
+  if (guide) mid.onclick = () => { home = document.createComment(''); guide.before(home); sheet.append(guide); sheet.scrollTop = 0; sheet.classList.add('open'); };
+  else mid.hidden = true;
 
   // ---------- borrowing the page's controls ----------
   // every tool has the same places in the same order: look, colour, frame, adjust, save. a tool only lacks what it has no use for
@@ -206,6 +219,7 @@
     loaded = false; docked = 0; show(current || tabs[0].name);
   }
   function leave() {
+    shut();
     giveBack(); tick = null; document.body.classList.remove('me', 'me-empty', 'tuning'); document.body.style.removeProperty('--dock');
     [view, document.getElementById('pair')].forEach(n => n && n.style.removeProperty('--maxh'));
   }
