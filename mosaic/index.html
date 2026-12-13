@@ -74,12 +74,12 @@
 
   /* side by side: the photo and its mosaic, in a row or a column, in either order */
   .stage{flex-direction:column;gap:14px}
-  .pair{--maxh:calc(100vh - 380px);display:none;align-items:center;justify-content:center;width:100%}
+  .pair{--maxh:calc(100vh - 340px);display:none;align-items:center;justify-content:center;width:100%}
   .has .pair{display:flex}
   .opane{display:none;position:relative}
   .opane canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   /* side by side is one frame at the chosen ratio, split in half with nothing between */
-  .pair.two{--maxh:max(380px,calc(100vh - 440px));width:min(100%,calc(var(--maxh) * var(--fr)));aspect-ratio:var(--fr);align-items:stretch;gap:0}
+  .pair.two{--maxh:max(380px,calc(100vh - 340px));width:min(100%,calc(var(--maxh) * var(--fr)));aspect-ratio:var(--fr);align-items:stretch;gap:0}
   .pair.two .opane{display:block}
   .opane{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .oreset{position:absolute;left:8px;top:8px;background:var(--paper);border:1px solid var(--ink);padding:5px 9px}
@@ -90,16 +90,16 @@
   .pair.two.col{flex-direction:column}
   .pair.two.col.rev{flex-direction:column-reverse}
   .pair.two .origbtn{display:none}
-  .vbar{display:none;flex-wrap:wrap;justify-content:center;gap:8px}
+  .vbar{display:none;flex-wrap:wrap;gap:8px}
   .has .vbar{display:flex}
   .vbar button{border:1px solid var(--ink);padding:6px 10px;transition:background .4s,color .4s;touch-action:manipulation}
   .vbar button:hover,.vbar button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-  .ratios{display:none;justify-content:center;align-items:flex-end;gap:18px;width:100%}
+  .ratios{display:none;justify-content:flex-start;align-items:flex-end;gap:6px;width:100%;margin-top:10px}
   .has .ratios:not([hidden]){display:flex}
-  .ratios button{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);touch-action:manipulation}
+  .ratios button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:8px 4px 6px;border:1px solid var(--ink);color:var(--ink);transition:background .3s,color .3s;touch-action:manipulation}
   .ratios canvas{display:block;box-sizing:content-box;border:1px solid var(--line,#bbb);padding:2px;transition:border-color .4s}
-  .ratios button[aria-pressed=true]{color:var(--ink)}
-  .ratios button:hover canvas,.ratios button[aria-pressed=true] canvas{border-color:var(--ink)}
+  .ratios button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .ratios button[aria-pressed=true] canvas{border-color:var(--paper)}
   .hint{position:absolute;left:28px;bottom:16px;color:var(--mute);transition:opacity 1s var(--ease);pointer-events:none}
   .hint.gone{opacity:0}
   .msg{position:absolute;right:28px;top:14px;opacity:0;transition:opacity .3s}
@@ -185,6 +185,18 @@
       <button class="btn solid m-only" id="saveQ" disabled><span>save</span></button>
     </div>
     <div class="more" id="more">
+      <div class="blk">
+        <div class="cap">frame</div>
+        <div class="vbar" role="group" aria-label="view">
+          <button id="pairBtn" aria-pressed="false">side by side</button>
+          <button id="swapBtn" hidden>swap ⇄</button>
+        </div>
+        <div class="ratios" id="ratios" role="group" aria-label="frame size" hidden>
+          <button data-r="4:3" aria-pressed="true"><canvas></canvas><span>4:3</span></button>
+          <button data-r="16:9" aria-pressed="false"><canvas></canvas><span>16:9</span></button>
+          <button data-r="9:16" aria-pressed="false"><canvas></canvas><span>9:16</span></button>
+        </div>
+      </div>
       <div class="blk sl">
         <div class="row"><label for="tile">tile size</label><output id="tileO"></output></div>
         <input id="tile" type="range" min="1" max="8" step="0.1" value="2.6">
@@ -214,15 +226,6 @@
 
   <div class="stagecol">
     <section class="stage" id="stage">
-      <div class="vbar" role="group" aria-label="view">
-        <button id="pairBtn" aria-pressed="false">side by side</button>
-        <button id="swapBtn" hidden>swap ⇄</button>
-      </div>
-      <div class="ratios" id="ratios" role="group" aria-label="frame size" hidden>
-        <button data-r="4:3" aria-pressed="true"><canvas></canvas><span>4:3</span></button>
-        <button data-r="16:9" aria-pressed="false"><canvas></canvas><span>16:9</span></button>
-        <button data-r="9:16" aria-pressed="false"><canvas></canvas><span>9:16</span></button>
-      </div>
       <div class="pair" id="pair">
         <div class="opane" id="opane" data-cur="pic"><canvas id="orig2" role="img" aria-label="original photo, drag to move and scroll to zoom"></canvas><button class="oreset" id="oreset" data-cur="pick" hidden>reset</button></div>
         <div class="view" id="view" data-cur="pic">
@@ -343,7 +346,7 @@
     $('pair').style.setProperty('--ar', (src.w / src.h).toFixed(4));
   }
   function change() {                                  // call after any edit to st
-    showOrig(false); labels(); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(false));
+    showOrig(false); labels(); if (!bitmap) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(false));
     clearTimeout(settleT); settleT = setTimeout(settle, 170);
   }
   function settle() { paint(true); const h = hist[hi]; if (h) { Object.assign(h, st); drawThumb(h); } writeHash(); previews(); }
@@ -648,6 +651,7 @@
   labels();
 })();
 </script>
+<script src="../assets/mobile.js"></script>
 <script data-goatcounter="https://guruthlesss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
