@@ -57,14 +57,6 @@
     <span class="hint" id="hint"></span><span class="msg" id="msg" role="status" aria-live="polite"></span>
   </section>
 </main>
-<!-- about -->
-<section class="about" aria-label="how it works">
-<div><h2>Turn a photo or video into ASCII art</h2><p>ascii redraws a picture or clip with text characters. Keep the original colours, go black on white or terminal green, or build the picture out of your own name.</p></div>
-<div><h3>how to use it</h3><ol><li>Choose a photo or video, use the camera, or try the example.</li><li>Pick the characters, colour and frame, then adjust detail, exposure and contrast.</li><li>Download a PNG or a video, or copy the art as plain text.</li></ol></div>
-<div><h3>questions</h3><dl><dt>Is my photo or video uploaded?</dt><dd>No. Everything happens inside your browser, so your file never leaves your phone or computer.</dd><dt>Is it free?</dt><dd>Yes. There is no account, no sign-up and no watermark.</dd><dt>Can I use my own characters?</dt><dd>Yes. Choose your symbols to type them from lightest to darkest, or your word to repeat a name or phrase.</dd></dl></div>
-<nav><h3>more tools</h3><ul><li><a href="../mosaic/">Hexagon mosaic maker <span>→</span></a></li><li><a href="../dvd/">DVD and CRT filter <span>→</span></a></li><li><a href="../overlays/">ASCII video overlays <span>→</span></a></li><li><a href="../shutter/">Slow shutter effect <span>→</span></a></li><li><a href="../track/">Blob tracking video effect <span>→</span></a></li></ul></nav>
-</section>
-<!-- /about -->
 <div class="foot"><span>© 2026 guruthlesss</span></div>
 <script src="../assets/engine.js"></script>
 <script src="../assets/tool.js"></script>
@@ -78,7 +70,7 @@
   const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const COLORS = { ink: ['#0a0a0a', '#fafaf8'], white: ['#ffffff', '#000000'], green: ['#53ff7a', '#020803'], match: ['photo', '#000000'] };
   const st = { set: 'detail', color: 'match', frame: 'own', text: '', cols: 220, con: 1.3, lift: 0, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
-  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, audioCtx = null, audioDest = null, url = '', msgT = 0;
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0;
   let last = 0;
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
   const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
@@ -115,7 +107,7 @@
     if (isVid()) src.pause();
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     if (url) { URL.revokeObjectURL(url); url = ''; }
-    cancelAnimationFrame(raf); raf = 0; src = null; audioDest = null;
+    cancelAnimationFrame(raf); raf = 0; src = null;
   }
   function show(el, w, h) {
     src = el; sw = w; sh = h; st.pan = { x: .5, y: .5 };
@@ -139,10 +131,7 @@
       say('opening…', 4000);
       if (vid) {
         stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
-        try {                                                  // keep the sound for the export, silent in the preview
-          audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); audioDest = audioCtx.createMediaStreamDestination(); audioCtx.createMediaElementSource(v).connect(audioDest);
-        } catch (_) { audioDest = null; v.muted = true; }
-        const keep = audioDest; await video(v); audioDest = keep;
+        await video(v);                                        // plays with its sound; the player has a mute button
       } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
       say('ready', 900);
     } catch (_) { say('could not open that file', 2500); }
@@ -212,6 +201,7 @@
   };
   labels();
   Player(view, {
+    video: () => src && src.tagName === 'VIDEO' && !src.srcObject ? src : null,
     get: () => isVid() ? { playing: !src.paused, t: src.currentTime, d: stream ? 0 : src.duration } : null,
     play: () => { src.play().catch(() => {}); redraw(); },
     pause: () => src.pause(),

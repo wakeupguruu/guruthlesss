@@ -148,6 +148,10 @@
   .vbar button{white-space:nowrap;padding:5px 9px;border:1px solid var(--ink);transition:background .4s,color .4s}
   .vbar button:hover,.vbar button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
   .vbar input{flex:1;min-width:0}
+  .vbar button.pp,.vbar button.snd{flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center}
+  .vbar button.snd[aria-pressed=true]:not(:hover){background:none;color:var(--ink)}
+  .hexi{width:22px;height:22px;fill:currentColor;overflow:visible}
+  .hexi polygon{transition:transform .42s var(--ease)}
   .vbar span{color:var(--mute);min-width:3.2em;text-align:right}
   .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);z-index:4}
   @media (max-width:860px){.vbar{left:14px;right:14px;bottom:4px;gap:8px}.vbar input{height:34px}}
@@ -189,10 +193,10 @@
       <div class="view" id="view" data-cur="pic"><canvas id="out"></canvas></div>
       <span class="hint" id="hint"></span>
       <div class="vbar" id="vbar" hidden>
-        <button id="vplay" aria-label="play or pause">pause</button>
+        <button id="vplay" class="pp" type="button" aria-label="play"></button>
         <input id="vseek" type="range" min="0" max="1000" value="0" aria-label="position">
         <span id="vtime">0:00</span>
-        <button id="vsound" aria-pressed="false">sound off</button>
+        <button id="vsound" class="snd" type="button" aria-pressed="false" aria-label="unmute" title="mute (m)"></button>
       </div>
       <span class="msg" id="msg" role="status" aria-live="polite"></span>
       <div class="empty">
@@ -207,14 +211,6 @@
   </div>
 </main>
 
-<!-- about -->
-<section class="about" aria-label="how it works">
-<div><h2>An old TV, DVD and CRT filter for photos and videos</h2><p>dvd look puts your picture on an old tube screen, with scanlines, glow, static and rounded glass. It suits retro edits, reels and nostalgic posts.</p></div>
-<div><h3>how to use it</h3><ol><li>Choose a photo or video, or start from an example.</li><li>Set the scanlines, noise, glow and tube, and drag to frame the picture.</li><li>Save a frame as a PNG, or export the video.</li></ol></div>
-<div><h3>questions</h3><dl><dt>Is my photo or video uploaded?</dt><dd>No. Everything happens inside your browser, so your file never leaves your phone or computer.</dd><dt>Is it free?</dt><dd>Yes. There is no account, no sign-up and no watermark.</dd><dt>Why does exporting a video take a while?</dt><dd>The video is recorded in real time on your own device, so keep the tab open until it finishes.</dd></dl></div>
-<nav><h3>more tools</h3><ul><li><a href="../mosaic/">Hexagon mosaic maker <span>→</span></a></li><li><a href="../ascii/">ASCII art generator <span>→</span></a></li><li><a href="../overlays/">ASCII video overlays <span>→</span></a></li><li><a href="../shutter/">Slow shutter effect <span>→</span></a></li><li><a href="../track/">Blob tracking video effect <span>→</span></a></li></ul></nav>
-</section>
-<!-- /about -->
 <div class="foot"><span>© 2026 guruthlesss</span></div>
 
 <script src="../assets/engine.js"></script>
@@ -380,15 +376,16 @@
   function vbarTick() {
     const v = img; if (!v.duration) return;
     if (!seeking) $('vseek').value = v.currentTime / v.duration * 1000;
-    $('vtime').textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration); $('vplay').textContent = v.paused ? 'play' : 'pause';
+    $('vtime').textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration); playIcon(v.paused ? 'play' : 'pause'); $('vplay').setAttribute('aria-label', v.paused ? 'play' : 'pause');
   }
   $('vplay').onclick = () => { if (!isVid() || recording) return; img.paused ? img.play() : img.pause(); };
   $('vseek').addEventListener('input', () => { if (!isVid() || recording) return; seeking = true; img.currentTime = $('vseek').value / 1000 * img.duration; });
   $('vseek').addEventListener('change', () => { seeking = false; });
+  const playIcon = HexIcon($('vplay'), 'play'), soundIcon = HexIcon($('vsound'), 'off');
   $('vsound').onclick = () => {
     if (!gainPrev) { say('this video has no sound I can reach'); return; }
     soundOn = !soundOn; gainPrev.gain.value = soundOn ? 1 : 0; if (ac.state === 'suspended') ac.resume();
-    $('vsound').setAttribute('aria-pressed', soundOn); $('vsound').textContent = soundOn ? 'sound on' : 'sound off';
+    $('vsound').setAttribute('aria-pressed', soundOn); soundIcon(soundOn ? 'on' : 'off'); $('vsound').setAttribute('aria-label', soundOn ? 'mute' : 'unmute');
   };
   async function loadVideo(f) {
     if (isVid()) { img.pause(); } if (vurl) URL.revokeObjectURL(vurl);

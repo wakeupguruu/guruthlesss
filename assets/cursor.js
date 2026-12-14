@@ -14,13 +14,14 @@
   ring.innerHTML = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><polygon points="' + hex(18, Math.PI / 6) + '"/><g>' + spokes + '</g></svg><span></span>';
   const label = ring.querySelector('span');
   const trail = document.createElement('canvas'); trail.className = 'cur-trail';
+  trail.style.display = 'none';                 // a full-screen blended layer is costly, so it is only there while tiles are
   document.body.append(trail, ring, core);
   const tg = trail.getContext('2d');
 
   const LABELS = { open: 'open', soon: 'soon', go: '↗', drop: 'drop', drag: '↔', press: 'click', pick: '', pic: '' };
   let x = -100, y = -100, rx = -100, ry = -100, state = '', seen = false, lx = -1e4, ly = -1e4, dpr = 1, running = false;
   
-  function fit() { dpr = Math.min(2, devicePixelRatio || 1); trail.width = innerWidth * dpr; trail.height = innerHeight * dpr; }
+  function fit() { dpr = 1; trail.width = innerWidth * dpr; trail.height = innerHeight * dpr; }
   fit(); addEventListener('resize', fit);
 
   function stateOf(t) {
@@ -78,7 +79,7 @@
     const [q, r] = cellAt(px, py), k = q + ',' + r;
     tiles.delete(k); tiles.set(k, { q, r, t: performance.now() });   // re-entering a cell restarts its clock and makes it the newest
     while (tiles.size > MAXT) tiles.delete(tiles.keys().next().value);  // a long trail loses its oldest tiles at once; a short one just waits out LIFE
-    if (!running) { running = true; requestAnimationFrame(draw); }
+    if (!running) { running = true; trail.style.display = ''; requestAnimationFrame(draw); }
   }
   function draw(now) {
     tg.setTransform(dpr, 0, 0, dpr, 0, 0); tg.clearRect(0, 0, innerWidth, innerHeight);
@@ -91,16 +92,21 @@
       for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3, px = cx + rad * Math.cos(a), py = cy + rad * Math.sin(a); i ? tg.lineTo(px, py) : tg.moveTo(px, py); }
       tg.closePath(); tg.fill();
     }
-    if (tiles.size) requestAnimationFrame(draw); else { running = false; tg.clearRect(0, 0, innerWidth, innerHeight); }
+    if (tiles.size) requestAnimationFrame(draw); else { running = false; tg.clearRect(0, 0, innerWidth, innerHeight); trail.style.display = 'none'; }
   }
 
-  let n = 0;
-  (function tick() {
-    rx += (x - rx) * .22; ry += (y - ry) * .22;
+  let n = 0, drawn = '', then = 0;
+  (function tick(now = 0) {
+    const k = 1 - Math.pow(.78, then ? Math.min(100, now - then) / 16.7 : 1); then = now;
+    rx += (x - rx) * k; ry += (y - ry) * k;
     // cards slide under a still pointer, so keep re-reading what is under it
     if (seen && ++n % 5 === 0) { const el = document.elementFromPoint(x, y); if (el) set(stateOf(el)); }
-    core.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
-    ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+    const at = x + ',' + y + ',' + rx.toFixed(1) + ',' + ry.toFixed(1);
+    if (at !== drawn) {                                        // nothing to move, nothing to repaint
+      drawn = at;
+      core.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+      ring.style.transform = 'translate(' + rx + 'px,' + ry + 'px) translate(-50%,-50%)';
+    }
     requestAnimationFrame(tick);
   })();
 })();

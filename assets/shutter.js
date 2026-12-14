@@ -5,8 +5,7 @@
   const fit = (c, w, h) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else c.getContext('2d').clearRect(0, 0, w, h); return c.getContext('2d'); };
 
   function create(cap = 960, max = 30) {
-    const ring = [], a = make(), b = make(), f = make();
-    let spare = null, count = 0;
+    const ring = [], a = make(), b = make(), e = make(), f = make();
     return {
       get size() { return ring.length; },
       reset() { ring.length = 0; },
@@ -38,16 +37,23 @@
 
         let done = a;
         if (o.drag !== 'none' && o.amount > 0) {                  // move the frame while the shutter is open
-          const y = fit(b, W, H), n = 24;
-          for (let i = 0; i < n; i++) {
-            const t = i / (n - 1), m = o.amount;
-            y.setTransform(1, 0, 0, 1, W / 2, H / 2);
-            if (o.drag === 'pan') { y.translate((t - .5) * m * .22 * W, 0); y.scale(1 + m * .22, 1 + m * .22); }
-            else if (o.drag === 'zoom') y.scale(1 + t * m * .4, 1 + t * m * .4);
-            else { y.rotate((t - .5) * m * .4); const s = 1 + m * .25; y.scale(s, s); }
-            y.globalAlpha = 1 / (i + 1); y.drawImage(a, -W / 2, -H / 2);
+          // each pass lays the picture over a moved copy of itself, doubling the move: 5 passes make 32 positions
+          const m = o.amount, S = 1 + m * (o.drag === 'pan' ? .22 : o.drag === 'spin' ? .25 : 0);
+          for (let i = 0, k = 1; i < 5; i++, k *= 2) {
+            const to = done === b ? e : b, y = fit(to, W, H);
+            y.drawImage(done, 0, 0);
+            y.save(); y.translate(W / 2, H / 2);
+            if (o.drag === 'pan') y.translate(k * m * .22 * W / S / 31, 0);
+            else if (o.drag === 'zoom') { const z = Math.pow(1 + m * .4, k / 31); y.scale(z, z); }
+            else y.rotate(k * m * .4 / 31);
+            y.globalAlpha = .5; y.drawImage(done, -W / 2, -H / 2); y.restore(); done = to;
           }
-          y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; done = b;
+          if (o.drag !== 'zoom') {                                // centre the sweep and grow it enough to hide the edges
+            const to = done === b ? e : b, y = fit(to, W, H);
+            y.save(); y.translate(W / 2, H / 2);
+            if (o.drag === 'pan') y.translate(-m * .11 * W, 0); else y.rotate(-m * .2);
+            y.scale(S, S); y.drawImage(done, -W / 2, -H / 2); y.restore(); done = to;
+          }
         }
         const d = done.getContext('2d');
         if (o.exposure > 0) { fit(f, W, H).drawImage(done, 0, 0); d.globalCompositeOperation = 'lighter'; d.globalAlpha = o.exposure; d.drawImage(f, 0, 0); }

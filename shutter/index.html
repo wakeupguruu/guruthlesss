@@ -56,14 +56,6 @@
     <span class="hint" id="hint"></span><span class="msg" id="msg" role="status" aria-live="polite"></span>
   </section>
 </main>
-<!-- about -->
-<section class="about" aria-label="how it works">
-<div><h2>Slow shutter and motion blur for videos and photos</h2><p>shutter lays the last moments of a clip over each other, the way a camera does when its shutter stays open. A photo can be panned, zoomed or spun to blur it.</p></div>
-<div><h3>how to use it</h3><ol><li>Choose a video or photo, use the camera, or try the example.</li><li>Pick light trails, smear, dark trails or echo, and set how long the shutter stays open.</li><li>Save a frame, or download the video.</li></ol></div>
-<div><h3>questions</h3><dl><dt>Is my photo or video uploaded?</dt><dd>No. Everything happens inside your browser, so your file never leaves your phone or computer.</dd><dt>Is it free?</dt><dd>Yes. There is no account, no sign-up and no watermark.</dd><dt>Does it work on a photo?</dt><dd>Yes. Choose pan, zoom or spin to blur it as if the camera moved.</dd></dl></div>
-<nav><h3>more tools</h3><ul><li><a href="../mosaic/">Hexagon mosaic maker <span>→</span></a></li><li><a href="../dvd/">DVD and CRT filter <span>→</span></a></li><li><a href="../ascii/">ASCII art generator <span>→</span></a></li><li><a href="../overlays/">ASCII video overlays <span>→</span></a></li><li><a href="../track/">Blob tracking video effect <span>→</span></a></li></ul></nav>
-</section>
-<!-- /about -->
 <div class="foot"><span>© 2026 guruthlesss</span></div>
 <script src="../assets/betta.js"></script>
 <script src="../assets/tool.js"></script>
@@ -76,8 +68,9 @@
   const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
   const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const st = { look: 'light', drag: 'none', tone: 'colour', frame: 'own', len: 18, amount: .5, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
-  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, audioCtx = null, audioDest = null, url = '', msgT = 0, last = 0, demo = false, held = false, clock = 0, before = 0, autoDrag = false;
-  const trail = Shutter.create(touch ? 720 : 1280);
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0, last = 0, cost = 0, demo = false, held = false, clock = 0, before = 0, autoDrag = false;
+  // the preview works on smaller frames than the download, so it stays smooth
+  const trail = Shutter.create(touch ? 640 : 960);
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
   const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
   const isVid = () => src && src.tagName === 'VIDEO';
@@ -88,16 +81,17 @@
   const stopped = () => demo ? held : isVid() && src.paused;
   function paint(hold) {
     if (demo) fly(clock);
-    const a = ar(), [W, H] = Tool.size(a, touch ? 540 : 720);
+    const a = ar(), [W, H] = Tool.size(a, touch ? 432 : 540);
     if (out.width !== W || out.height !== H) { out.width = W; out.height = H; view.style.setProperty('--ar', a.toFixed(4)); }
     if (moving() && !hold) trail.push(src, sw, sh);
     trail.draw(g, W, H, src, sw, sh, opts());
   }
+  const timed = f => { const a = performance.now(); f(); cost = cost * .7 + (performance.now() - a) * .3; };
   function loop(now) {
     raf = 0; if (!src) return;
     if (demo && !held && before) clock = (clock + Math.min(.1, (now - before) / 1000)) % Betta.T;
     before = now;
-    if (now - last >= (Tool.busy ? 90 : 31) && !document.hidden) { last = now; if (!stopped()) paint(false); if (!moving() || stopped()) return; }
+    if (now - last >= Math.max(Tool.busy ? 90 : 31, cost * 2.5) && !document.hidden) { last = now; if (!stopped()) timed(() => paint(false)); if (!moving() || stopped()) return; }
     raf = requestAnimationFrame(loop);
   }
   const redraw = () => { last = 0; before = 0; if (src && stopped()) paint(true); if (!raf) raf = requestAnimationFrame(loop); };
@@ -115,7 +109,7 @@
     if (isVid()) src.pause();
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     if (url) { URL.revokeObjectURL(url); url = ''; }
-    cancelAnimationFrame(raf); raf = 0; src = null; audioDest = null; demo = false; trail.reset();
+    cancelAnimationFrame(raf); raf = 0; src = null; demo = false; trail.reset();
   }
   function show(el, w, h, isDemo) {
     demo = !!isDemo; held = false; clock = 0;
@@ -142,10 +136,7 @@
       say('opening…', 4000);
       if (vid) {
         stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
-        try {                                                  // keep the sound for the export, silent in the preview
-          audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); audioDest = audioCtx.createMediaStreamDestination(); audioCtx.createMediaElementSource(v).connect(audioDest);
-        } catch (_) { audioDest = null; v.muted = true; }
-        const keep = audioDest; await video(v); audioDest = keep;
+        await video(v);                                        // plays with its sound; the player has a mute button
       } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
       say('ready', 900);
     } catch (_) { say('could not open that file', 2500); }
@@ -181,6 +172,7 @@
   // the download is what is on screen, at full size
   $('save').onclick = async () => {
     const c = document.createElement('canvas'), [W, H] = Tool.size(ar(), 1080); c.width = W; c.height = H;
+    // the kept frames are preview sized; a still picture can be drawn from the original
     trail.draw(c.getContext('2d'), W, H, src, sw, sh, opts());
     Tool.hit('export-shutter-png'); Tool.download(await Tool.png(c), 'slow-shutter.png'); say('saved');
   };
@@ -190,7 +182,7 @@
     if (rec) { stream ? rec.stop() : rec.cancel(); return; }
     if (starting) return; starting = true;
     const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'), clip = isVid(), live = !!stream, o = opts(), t = Shutter.create(1280), w = sw, h = sh, isDemo = demo;
+    const x = c.getContext('2d'), clip = isVid(), live = !!stream, o = opts(), t = Shutter.create(touch ? 720 : 960), w = sw, h = sh, isDemo = demo;
     Tool.progress('getting ready', 0);
     let copy = null, from = src;
     try {
@@ -212,6 +204,7 @@
   };
   labels();
   Player(view, {
+    video: () => src && src.tagName === 'VIDEO' && !src.srcObject ? src : null,
     get: () => moving() ? { playing: !stopped(), t: demo ? clock : src.currentTime, d: demo ? Betta.T : stream ? 0 : src.duration } : null,
     play: () => { if (demo) held = false; else src.play().catch(() => {}); redraw(); },
     pause: () => { if (demo) held = true; else src.pause(); },
