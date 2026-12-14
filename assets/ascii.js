@@ -53,13 +53,25 @@
     return v => Math.min(1, Math.max(0, gain * Math.pow(Math.min(1, Math.max(0, (v - now.low) / (now.high - now.low))), now.gamma) + (lift || 0)));
   }
 
+  // a video bigger than 1080p is shrunk on the graphics card before its pixels are read: reading a whole 4K frame back costs ~45ms
+  const shrunk = document.createElement('canvas');
+  function fitted(src, sw, sh, W, H, zoom) {
+    const k = Math.max(W / sw, H / sh) * (zoom || 1);
+    if (!(src instanceof HTMLVideoElement) || sw * sh <= 2.5e6 || k >= .75) return [src, sw, sh];
+    const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+    if (shrunk.width !== w || shrunk.height !== h) { shrunk.width = w; shrunk.height = h; }
+    shrunk.getContext('2d').drawImage(src, 0, 0, w, h);
+    return [shrunk, w, h];
+  }
+
   // src: image/video/canvas with sw×sh. o: {cols, set, text, fg ('#..' or 'photo'), bg, contrast, lift, exposure, pan:{x,y}, zoom}
   function draw(ctx, W, H, src, sw, sh, o) {
     const cols = Math.max(8, Math.round(o.cols)), cw = W / cols, rows = Math.max(4, Math.round(H / (cw * 1.6))), chh = H / rows;
     small.width = cols; small.height = rows;
     const sg = small.getContext('2d', { willReadFrequently: true });
-    const s = Math.max(W / sw, H / sh) * (o.zoom || 1), vw = W / s, vh = H / s, pan = o.pan || { x: .5, y: .5 };
-    sg.drawImage(src, (sw - vw) * pan.x, (sh - vh) * pan.y, vw, vh, 0, 0, cols, rows);
+    const [pic, pw, ph] = fitted(src, sw, sh, W, H, o.zoom);
+    const s = Math.max(W / pw, H / ph) * (o.zoom || 1), vw = W / s, vh = H / s, pan = o.pan || { x: .5, y: .5 };
+    sg.drawImage(pic, (pw - vw) * pan.x, (ph - vh) * pan.y, vw, vh, 0, 0, cols, rows);
     const img = sg.getImageData(0, 0, cols, rows), d = img.data, up = tone(src, d, o.lift, o.exposure);
     for (let i = 0; i < d.length; i += 4) {                   // brighten, keeping each colour's hue
       const top = Math.max(d[i], d[i + 1], d[i + 2]) / 255, k = top > 0 ? up(top) / top : 0;

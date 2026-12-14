@@ -29,7 +29,7 @@
 <script src="../assets/transition.js"></script>
 </head>
 <body>
-<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">003 / ascii</span><span class="hide-s">photo or video → text</span><span>nothing is uploaded</span></div>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">005 / ascii</span><span class="hide-s">photo or video → text</span><span>nothing is uploaded</span></div>
 <h1 aria-label="ascii"><span>ascii</span></h1>
 <main class="studio">
   <aside class="side" id="side">
@@ -43,6 +43,7 @@
       <div class="row"><label for="con">contrast</label><output id="conO"></output></div><input id="con" type="range" min="0.6" max="2.4" step="0.05" value="1.3">
       <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
     </div>
+    <div class="blk"><div class="cap">size</div><div class="chips" id="sizes"></div></div>
     <div class="blk">
       <button class="btn solid" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
       <button class="btn" id="vid" disabled hidden><span id="vidL">download video</span><span>↓</span></button>
@@ -62,6 +63,7 @@
 <script src="../assets/tool.js"></script>
 <script src="../assets/player.js"></script>
 <script src="../assets/ascii.js"></script>
+<script src="../assets/export.js"></script>
 <script src="../assets/remove.js"></script>
 <script src="../assets/cursor.js"></script>
 <script>
@@ -69,9 +71,9 @@
   const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
   const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const COLORS = { ink: ['#0a0a0a', '#fafaf8'], white: ['#ffffff', '#000000'], green: ['#53ff7a', '#020803'], match: ['photo', '#000000'] };
-  const st = { set: 'detail', color: 'match', frame: 'own', text: '', cols: 220, con: 1.3, lift: 0, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
-  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0;
-  let last = 0;
+  const st = { set: 'detail', color: 'match', frame: 'own', text: '', cols: 220, size: 'own', con: 1.3, lift: 0, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0, file = null;
+  let last = 0, cost = 0;
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
   const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
   const isVid = () => src && src.tagName === 'VIDEO';
@@ -84,13 +86,14 @@
   }
   function loop() {
     raf = 0; if (!src) return;
-    const now = performance.now(); if (now - last < (Tool.busy ? 90 : 0)) { raf = requestAnimationFrame(loop); return; } last = now;
-    paint();
+    const now = performance.now(); if (now - last < Math.max(Tool.busy ? 90 : 31, cost * 2.5)) { raf = requestAnimationFrame(loop); return; } last = now;
+    paint(); cost = cost * .7 + (performance.now() - now) * .3;
     if (isVid()) raf = requestAnimationFrame(loop);
   }
   const redraw = () => { if (!raf) raf = requestAnimationFrame(loop); };
   const labels = () => { $('expO').textContent = (st.exp > 0 ? '+' : '') + (+st.exp).toFixed(1); $('liftO').textContent = (st.lift > 0 ? '+' : '') + Math.round(st.lift * 100); $('colsO').textContent = st.cols; $('conO').textContent = (+st.con).toFixed(2); $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
 
+  Tool.chips($('sizes'), Export.SIZES, st.size, v => { st.size = v; });
   Tool.chips($('sets'), Object.entries(Ascii.SETS).map(([k, v]) => [k, v.label]), st.set, v => {
     st.set = v; const own = v === 'mine' || v === 'word'; $('text').hidden = !own;
     $('text').placeholder = v === 'word' ? 'type a name or word' : 'type symbols, lightest first';
@@ -131,7 +134,7 @@
       say('opening…', 4000);
       if (vid) {
         stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
-        await video(v);                                        // plays with its sound; the player has a mute button
+        file = f; await video(v);                              // plays with its sound; the player has a mute button
       } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
       say('ready', 900);
     } catch (_) { say('could not open that file', 2500); }
@@ -165,7 +168,7 @@
   view.addEventListener('wheel', e => { e.preventDefault(); st.zoom = clamp(st.zoom * Math.exp(-e.deltaY * .0016), 1, 3); $('zoom').value = st.zoom; labels(); redraw(); }, { passive: false });
 
   $('save').onclick = async () => {
-    const [W, H] = Tool.size(ar(), 1080), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const [W, H] = Export.size(st.size, ar(), sw, sh), c = document.createElement('canvas'); c.width = W; c.height = H;
     Ascii.draw(c.getContext('2d'), W, H, src, sw, sh, opts()); Tool.hit('export-ascii-png'); Tool.download(await Tool.png(c), 'ascii.png'); say('saved');
   };
   $('copy').onclick = async () => {                           // the same picture as plain text, for chats and bios
@@ -184,6 +187,7 @@
   $('vid').onclick = async () => {
     if (rec) { stream ? rec.stop() : rec.cancel(); return; }
     if (starting) return; starting = true;
+    if (isVid() && !stream && file && await saveExact()) { starting = false; return; }
     const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), o = opts(), v = src, live = !!stream, w = sw, h = sh;
     Tool.progress('getting ready', 0);
     let copy;
@@ -199,6 +203,17 @@
     if (!got) return say('cancelled');
     Tool.hit('export-ascii-video'); Tool.download(got.blob, 'ascii.' + got.ext); say('saved');
   };
+  // a video file is saved frame by frame at the chosen size. resolves false to fall back to recording
+  async function saveExact() {
+    const [W, H] = Export.size(st.size, ar(), sw, sh), o = opts();
+    const job = Export.job(file, { width: W, height: H, zoom: st.zoom, max: 1600, paint: (g, pic, pw, ph) => Ascii.draw(g, W, H, pic, pw, ph, o) });
+    rec = job; $('vidL').textContent = 'saving… tap to cancel';
+    const got = await job.done; if (rec === job) rec = null; $('vidL').textContent = 'download video';
+    if (got === false) { say('cannot save full size here · recording at 720p', 3500); return false; }
+    if (!got) say('cancelled');
+    else { Tool.hit('export-ascii-video'); Tool.download(got, 'ascii.mp4'); say('saved'); }
+    return true;
+  }
   labels();
   Player(view, {
     video: () => src && src.tagName === 'VIDEO' && !src.srcObject ? src : null,

@@ -24,6 +24,7 @@
         const x = fit(a, W, H);
         let list = ring.slice(-Math.max(1, o.len));
         if (!list.length) list = null;
+        if (list && o.sharp) list[list.length - 1] = src;         // saving at full size: the present moment stays crisp
         if (!list) place(x, src, sw, sh);
         else if (o.look === 'echo') {                             // a few separate ghosts, the older the fainter
           const n = Math.min(5, list.length), picks = Array.from({ length: n }, (_, i) => list[list.length - 1 - Math.round(i * (list.length - 1) / Math.max(1, n - 1))]);

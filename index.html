@@ -19,7 +19,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "guruthlesss", "url": "https://wakeupguruu.github.io/guruthlesss/", "description": "I'm guruthlesss, and these are my free photo and video tools: hexagon mosaic, DVD and CRT filter, ASCII art, overlays and blob tracking.", "author": {"@type": "Person", "name": "guruthlesss", "sameAs": ["https://www.instagram.com/guruthlesss/"]}}, {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Hexagon mosaic maker", "url": "https://wakeupguruu.github.io/guruthlesss/mosaic/"}, {"@type": "ListItem", "position": 2, "name": "DVD and CRT filter", "url": "https://wakeupguruu.github.io/guruthlesss/dvd/"}, {"@type": "ListItem", "position": 3, "name": "ASCII art generator", "url": "https://wakeupguruu.github.io/guruthlesss/ascii/"}, {"@type": "ListItem", "position": 4, "name": "ASCII video overlays", "url": "https://wakeupguruu.github.io/guruthlesss/overlays/"}, {"@type": "ListItem", "position": 5, "name": "Slow shutter effect", "url": "https://wakeupguruu.github.io/guruthlesss/shutter/"}, {"@type": "ListItem", "position": 6, "name": "Ink bleed effect", "url": "https://wakeupguruu.github.io/guruthlesss/ink/"}, {"@type": "ListItem", "position": 7, "name": "Blob tracking video effect", "url": "https://wakeupguruu.github.io/guruthlesss/track/"}]}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "guruthlesss", "url": "https://wakeupguruu.github.io/guruthlesss/", "description": "I'm guruthlesss, and these are my free photo and video tools: hexagon mosaic, DVD and CRT filter, ASCII art, overlays and blob tracking.", "author": {"@type": "Person", "name": "guruthlesss", "sameAs": ["https://www.instagram.com/guruthlesss/"]}}, {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Hexagon mosaic maker", "url": "https://wakeupguruu.github.io/guruthlesss/mosaic/"}, {"@type": "ListItem", "position": 2, "name": "Blob tracking video effect", "url": "https://wakeupguruu.github.io/guruthlesss/track/"}, {"@type": "ListItem", "position": 3, "name": "Ink bleed effect", "url": "https://wakeupguruu.github.io/guruthlesss/ink/"}, {"@type": "ListItem", "position": 4, "name": "Slow shutter effect", "url": "https://wakeupguruu.github.io/guruthlesss/shutter/"}, {"@type": "ListItem", "position": 5, "name": "ASCII art generator", "url": "https://wakeupguruu.github.io/guruthlesss/ascii/"}, {"@type": "ListItem", "position": 6, "name": "DVD and CRT filter", "url": "https://wakeupguruu.github.io/guruthlesss/dvd/"}, {"@type": "ListItem", "position": 7, "name": "ASCII video overlays", "url": "https://wakeupguruu.github.io/guruthlesss/overlays/"}]}]</script>
 <!-- /seo -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,6 +58,7 @@
   .card.live:hover .go i{transform:translateX(6px)}
   /* on every card the picture is the card. words sit on a shade at the top and bottom so they stay readable */
   .art{position:absolute;inset:0;overflow:hidden}
+  .art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s var(--ease)}
   .art canvas.show{opacity:1}
   .art::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(rgba(0,0,0,.7),transparent 22%,transparent 48%,rgba(0,0,0,.85))}
@@ -90,52 +91,52 @@
       <div><h2>mosaic</h2><span class="go">photo → hexagons <i>→</i></span></div>
     </div>
   </a>
-  <a class="card live" data-cur="open" href="dvd/" aria-label="dvd look: give a photo the old tv look">
-    <span class="no">002</span><span class="lab">dvd look</span>
-    <div class="body">
-      <div class="art" id="art2" aria-hidden="true"></div>
-      <span>002 / live</span>
-      <div><h2>dvd<br>look</h2><span class="go">photo → old tv <i>→</i></span></div>
-    </div>
-  </a>
-  <a class="card live" data-cur="open" href="ascii/" aria-label="ascii: turn a photo or video into text art">
-    <span class="no">003</span><span class="lab">ascii</span>
-    <div class="body">
-      <div class="art" id="art3" aria-hidden="true"></div>
-      <span>003 / live</span>
-      <div><h2>ascii</h2><span class="go">photo → text <i>→</i></span></div>
-    </div>
-  </a>
-  <a class="card live" data-cur="open" href="overlays/" aria-label="overlays: text animations for your videos">
-    <span class="no">004</span><span class="lab">overlays</span>
-    <div class="body">
-      <div class="art" id="art5" aria-hidden="true"></div>
-      <span>004 / live</span>
-      <div><h2>over<br>lays</h2><span class="go">for your videos <i>→</i></span></div>
-    </div>
-  </a>
   <a class="card live" data-cur="open" href="track/" aria-label="tracker: boxes that follow what moves in your video">
-    <span class="no">005</span><span class="lab">tracker</span>
+    <span class="no">002</span><span class="lab">tracker</span>
     <div class="body">
-      <div class="art" id="art6" aria-hidden="true"></div>
-      <span>005 / live</span>
+      <div class="art" aria-hidden="true"><video muted loop playsinline preload="none" disableremoteplayback poster="assets/cards/track.jpg" src="assets/cards/track.mp4"></video></div>
+      <span>002 / live</span>
       <div><h2>blob<br>track</h2><span class="go">boxes that follow <i>→</i></span></div>
     </div>
   </a>
-  <a class="card live" data-cur="open" href="shutter/" aria-label="slow shutter: motion trails and blur for videos and photos">
-    <span class="no">006</span><span class="lab">shutter</span>
+  <a class="card live" data-cur="open" href="ink/" aria-label="ink bleed: photos and videos in wet ink">
+    <span class="no">003</span><span class="lab">ink bleed</span>
     <div class="body">
-      <div class="art" id="art7" aria-hidden="true"></div>
-      <span>006 / live</span>
+      <div class="art" aria-hidden="true"><video muted loop playsinline preload="none" disableremoteplayback poster="assets/cards/ink.jpg" src="assets/cards/ink.mp4"></video></div>
+      <span>003 / live</span>
+      <div><h2>ink<br>bleed</h2><span class="go">photo → wet ink <i>→</i></span></div>
+    </div>
+  </a>
+  <a class="card live" data-cur="open" href="shutter/" aria-label="slow shutter: motion trails and blur for videos and photos">
+    <span class="no">004</span><span class="lab">shutter</span>
+    <div class="body">
+      <div class="art" aria-hidden="true"><video muted loop playsinline preload="none" disableremoteplayback poster="assets/cards/shutter.jpg" src="assets/cards/shutter.mp4"></video></div>
+      <span>004 / live</span>
       <div><h2>slow<br>shutter</h2><span class="go">motion → trails <i>→</i></span></div>
     </div>
   </a>
-  <a class="card live" data-cur="open" href="ink/" aria-label="ink bleed: photos and videos in wet ink">
-    <span class="no">007</span><span class="lab">ink bleed</span>
+  <a class="card live" data-cur="open" href="ascii/" aria-label="ascii: turn a photo or video into text art">
+    <span class="no">005</span><span class="lab">ascii</span>
     <div class="body">
-      <div class="art" id="art8" aria-hidden="true"></div>
+      <div class="art" aria-hidden="true"><video muted loop playsinline preload="none" disableremoteplayback poster="assets/cards/ascii.jpg" src="assets/cards/ascii.mp4"></video></div>
+      <span>005 / live</span>
+      <div><h2>ascii</h2><span class="go">photo → text <i>→</i></span></div>
+    </div>
+  </a>
+  <a class="card live" data-cur="open" href="dvd/" aria-label="dvd look: give a photo the old tv look">
+    <span class="no">006</span><span class="lab">dvd look</span>
+    <div class="body">
+      <div class="art" aria-hidden="true"><video muted loop playsinline preload="none" disableremoteplayback poster="assets/cards/dvd.jpg" src="assets/cards/dvd.mp4"></video></div>
+      <span>006 / live</span>
+      <div><h2>dvd<br>look</h2><span class="go">photo → old tv <i>→</i></span></div>
+    </div>
+  </a>
+  <a class="card live" data-cur="open" href="overlays/" aria-label="overlays: text animations for your videos">
+    <span class="no">007</span><span class="lab">overlays</span>
+    <div class="body">
+      <div class="art" aria-hidden="true"><video muted loop playsinline preload="none" disableremoteplayback poster="assets/cards/over.jpg" src="assets/cards/over.mp4"></video></div>
       <span>007 / live</span>
-      <div><h2>ink<br>bleed</h2><span class="go">photo → wet ink <i>→</i></span></div>
+      <div><h2>over<br>lays</h2><span class="go">for your videos <i>→</i></span></div>
     </div>
   </a>
   <div class="card" data-cur="soon" tabindex="0"><span class="no">008</span><span class="lab">archive</span><div class="body"><span>008 / soon</span><div><h2>archive</h2><span>all the rest</span></div></div></div>
@@ -145,12 +146,6 @@
 </div>
 
 <script src="assets/engine.js"></script>
-<script src="assets/ascii.js"></script>
-<script src="assets/betta.js"></script>
-<script src="assets/fish.js"></script>
-<script src="assets/track.js"></script>
-<script src="assets/shutter.js"></script>
-<script src="assets/ink.js"></script>
 <script src="assets/cursor.js"></script>
 <script>
 (() => {
@@ -160,11 +155,21 @@
 
   // open a card on hover / focus. a short intent delay stops it flickering while cards slide under the pointer.
   const cards = [...document.querySelectorAll('.card')], shelf = document.getElementById('shelf');
-  let timer = 0, sliding = 0;                       // no picture is redrawn while the cards slide, so the slide stays smooth
-  const show = c => { if (!c.classList.contains('on')) sliding = performance.now() + 1200; cards.forEach(x => x.classList.toggle('on', x === c)); };
-  const still = () => performance.now() > sliding;
+  let timer = 0;
+  const show = c => { cards.forEach(x => x.classList.toggle('on', x === c)); };
   const open = c => { clearTimeout(timer); timer = setTimeout(() => show(c), 70); };
-  cards.forEach(c => { c.addEventListener('mouseenter', () => open(c)); c.addEventListener('focus', () => open(c)); });
+  // the page always arrives with the first card open, even when the pointer is already resting on another one.
+  // hovering counts only once the mouse has really been moved
+  let from = null, moved = false;
+  const rest = () => { from = null; moved = false; clearTimeout(timer); show(cards[0]); };
+  addEventListener('mousemove', e => {
+    if (moved) return;
+    if (!from) { from = [e.clientX, e.clientY]; return; }
+    if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return;
+    moved = true; const c = e.target.closest && e.target.closest('.card'); if (c) open(c);
+  });
+  addEventListener('pageshow', e => { if (e.persisted) rest(); });          // coming back with the back button
+  cards.forEach(c => { c.addEventListener('mouseenter', () => { if (moved) open(c); }); c.addEventListener('focus', () => open(c)); });
   shelf.addEventListener('mouseleave', () => open(cards[0]));
 
   // touch (phones, tablets): the first tap only opens a card, the second tap on the open card goes in.
@@ -198,48 +203,15 @@
     };
     setTimeout(make, 300);
   });
-  // ---- the text-art cards: drawn once, redrawn a few times a second only while the card is open
-  const small = (id, paint, w = 360, h = 480, every = 125) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.opacity = 1; document.getElementById(id).append(c);
-    const g = c.getContext('2d'), card = c.closest('.card'); paint(g, 0);
-    if (!reduce) setInterval(() => { if (card.classList.contains('on') && still() && !document.hidden && c.getBoundingClientRect().bottom > 0) paint(g, performance.now() / 1000); }, every);
-  };
-  document.fonts.ready.then(() => {
-    // Mac DeMarco by Paul Carless, CC BY 2.0 (credited on the about page). one crop for the wide desktop card, one for the tall phone card
-    { const pic = new Image(), tall = matchMedia('(max-width:860px)').matches, W = tall ? 480 : 760, H = tall ? 640 : 560; pic.src = 'assets/card-ascii' + (tall ? '-tall' : '') + '.jpg'; document.getElementById('art3').style.background = 'url(' + pic.src + ') center/cover';   // never a black card: the photo stands in until the text is drawn
-      pic.onload = () => small('art3', g => Ascii.draw(g, CW, CH, pic, W, H, { cols: tall ? 76 : 120, set: 'detail', fg: 'photo', bg: '#000000', contrast: 1.2 }), CW, CH); }
-    { const fly = document.createElement('canvas'), tracker = Track.create(); fly.width = CW; fly.height = CH;
-      small('art6', (g, t) => { for (const s of t ? [t] : [2.9, 3]) { Betta.draw(fly.getContext('2d'), CW, CH, s, 'colour', '#000000', 1, 'butterfly'); tracker.draw(g, CW, CH, fly, CW, CH, { look: 'lines', find: 'light', ink: '#ffffff', links: true, sens: .7, max: 8, pad: 1.1 }); } }, CW, CH, 200); }            // the heaviest to draw, so the slowest
-    const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.style.opacity = 1; document.getElementById('art5').append(c);
-    const card = c.closest('.card'), look = t => ({ t, mode: 'colour', bg: '#000000', size: 1.05 });
-    Fish.frame({ ...look(4.4), W: CW, H: CH }).then(b => c.getContext('2d').drawImage(b, 0, 0));
-    if (!reduce) Fish.live(c, look, () => card.classList.contains('on') && still() && c.getBoundingClientRect().bottom > 0);
+  // ---- the other cards: a short loop of archive film, already run through that tool. only the open card plays;
+  // the rest hold a still. if the browser refuses to play, the still stays.
+  const films = [...shelf.querySelectorAll('video')];
+  const play = () => films.forEach(v => {
+    if (!reduce && !document.hidden && v.closest('.card').classList.contains('on')) { v.muted = true; v.play().catch(() => {}); }
+    else v.pause();
   });
-  // ---- the slow shutter card: our butterflies again, with the shutter left open while they fly
-  // drawn after the page is up: it takes many frames
-  setTimeout(() => { const fly = document.createElement('canvas'), trail = Shutter.create(CW, 8); fly.width = CW; fly.height = CH;
-    const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.style.opacity = 1; document.getElementById('art7').append(c);
-    for (let i = 0; i < 8; i++) { Betta.draw(fly.getContext('2d'), CW, CH, 2 + i * .2, 'colour', '#000000', 1, 'butterfly'); trail.push(fly, CW, CH); }
-    trail.draw(c.getContext('2d'), CW, CH, fly, CW, CH, { look: 'light', drag: 'none', len: 8, amount: 0, tone: 'colour', exposure: 0, zoom: 1 });
-  }, 400);
-  // ---- the ink card: our butterflies printed in white ink on a black sheet
-  setTimeout(() => { const press = Ink.create(); if (!press) return;
-    const pic = document.createElement('canvas'); pic.width = CW; pic.height = CH; const x = pic.getContext('2d');
-    Betta.draw(x, CW, CH, 3, 'colour', '#000000', 1, 'butterfly'); x.globalCompositeOperation = 'difference'; x.fillStyle = '#fff'; x.fillRect(0, 0, CW, CH);
-    const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.style.opacity = 1; document.getElementById('art8').append(c);
-    press.draw(c.getContext('2d'), CW, CH, pic, CW, CH, { look: 'blot', ink: '#f4f0e6', paper: '#0a0a0a', spread: .55, amount: .68, fibres: .7, grain: .5, motion: 'still' });
-  }, 600);
-  // ---- the dvd card: one poster drawn once with the old-tv look
-  Mosaic.makeSample(Mosaic.samples[3]).then(src => {
-    const a2 = document.getElementById('art2'), c = document.createElement('canvas'), W = c.width = CW, H = c.height = CH, x = c.getContext('2d'), k = Math.max(W / src.width, H / src.height);
-    x.drawImage(src, (W - src.width * k) / 2, (H - src.height * k) / 2, src.width * k, src.height * k);
-    const sm = document.createElement('canvas'); sm.width = 34; sm.height = 46; sm.getContext('2d').drawImage(c, 0, 0, 34, 46); x.globalAlpha = .35; x.drawImage(sm, 0, 0, W, H); x.globalAlpha = 1;
-    x.fillStyle = 'rgba(0,0,0,.34)'; for (let y = 0; y < H; y += 6) x.fillRect(0, y + 3, W, 3);
-    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, H * .62, W, 5);
-    x.globalCompositeOperation = 'overlay'; x.globalAlpha = .3; for (let i = 0; i < 9000; i++) { x.fillStyle = Math.random() < .5 ? '#fff' : '#000'; x.fillRect(Math.random() * W, Math.random() * H, 2, 2); } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    const rg = x.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.62)'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
-    c.className = 'show'; c.style.opacity = 1; a2.append(c);
-  });
+  new MutationObserver(play).observe(shelf, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('visibilitychange', play); addEventListener('pageshow', play);
 })();
 </script>
 <script data-goatcounter="https://guruthlesss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

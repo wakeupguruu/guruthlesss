@@ -29,7 +29,7 @@
 <script src="../assets/transition.js"></script>
 </head>
 <body>
-<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">005 / tracker</span><span class="hide-s">boxes that follow</span><span>nothing is uploaded</span></div>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">002 / tracker</span><span class="hide-s">boxes that follow</span><span>nothing is uploaded</span></div>
 <h1 aria-label="tracker"><span>tracker</span></h1>
 <main class="studio">
   <aside class="side" id="side">
@@ -44,6 +44,7 @@
       <div class="row"><label for="pad">box size</label><output id="padO"></output></div><input id="pad" type="range" min="0.6" max="2.2" step="0.05" value="1.1">
       <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
     </div>
+    <div class="blk"><div class="cap">size</div><div class="chips" id="sizes"></div></div>
     <div class="blk">
       <button class="btn solid" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
       <button class="btn" id="vid" disabled hidden><span id="vidL">download video</span><span>↓</span></button>
@@ -62,14 +63,15 @@
 <script src="../assets/tool.js"></script>
 <script src="../assets/player.js"></script>
 <script src="../assets/track.js"></script>
+<script src="../assets/export.js"></script>
 <script src="../assets/remove.js"></script>
 <script src="../assets/cursor.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
   const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const st = { look: 'colour', find: 'motion', ink: '#ffffff', links: 'on', frame: 'own', sens: .55, max: 14, pad: 1.1, zoom: 1, pan: { x: .5, y: .5 } };
-  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0, last = 0, cost = 0, demo = false, held = false, clock = 0, before = 0;
+  const st = { look: 'colour', find: 'motion', ink: '#ffffff', links: 'on', frame: 'own', size: 'own', sens: .55, max: 14, pad: 1.1, zoom: 1, pan: { x: .5, y: .5 } };
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0, last = 0, cost = 0, demo = false, file = null, held = false, clock = 0, before = 0;
   const tracker = Track.create();
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
   const ar = () => st.frame === 'own' ? sw / sh : Tool.FRAMES[st.frame];
@@ -96,6 +98,7 @@
   const redraw = () => { last = 0; before = 0; if (!moving()) tracker.reset(); if (src && stopped()) paint(true); if (!raf) raf = requestAnimationFrame(loop); };
   const labels = () => { $('sensO').textContent = Math.round(st.sens * 100); $('maxO').textContent = st.max; $('padO').textContent = (+st.pad).toFixed(2) + '×'; $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
 
+  Tool.chips($('sizes'), Export.SIZES, st.size, v => { st.size = v; });
   Tool.chips($('looks'), [['colour', 'colour in boxes'], ['lines', 'boxes only'], ['reveal', 'only boxes show'], ['zoom', 'magnify']], st.look, v => { st.look = v; redraw(); });
   Tool.chips($('finds'), [['motion', 'movement'], ['light', 'bright'], ['dark', 'dark'], ['edges', 'detail']], st.find, v => { st.find = v; tracker.reset(); redraw(); });
   Tool.chips($('colors'), [['#ffffff', 'white'], ['#0a0a0a', 'black'], ['#d8ff5a', 'lime'], ['#ff4a3d', 'red']], st.ink, v => { st.ink = v; redraw(); });
@@ -133,7 +136,7 @@
       say('opening…', 4000);
       if (vid) {
         stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
-        await video(v);                                        // plays with its sound; the player has a mute button
+        file = f; await video(v);                              // plays with its sound; the player has a mute button
       } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
       say('ready', 900);
     } catch (_) { say('could not open that file', 2500); }
@@ -168,7 +171,7 @@
 
   // the download is what is on screen, at full size
   $('save').onclick = async () => {
-    const c = document.createElement('canvas'), [W, H] = Tool.size(ar(), 1080); c.width = W; c.height = H; const x = c.getContext('2d'), t = Track.create();
+    const c = document.createElement('canvas'), [W, H] = demo ? Tool.size(ar(), 1080) : Export.size(st.size, ar(), sw, sh); c.width = W; c.height = H; const x = c.getContext('2d'), t = Track.create();
     t.draw(x, W, H, src, sw, sh, opts()); t.draw(x, W, H, src, sw, sh, moving() && st.find === 'motion' ? { ...opts(), find: 'edges' } : opts());
     Tool.hit('export-track-png'); Tool.download(await Tool.png(c), 'tracker.png'); say('saved');
   };
@@ -177,6 +180,7 @@
   $('vid').onclick = async () => {
     if (rec) { stream ? rec.stop() : rec.cancel(); return; }
     if (starting) return; starting = true;
+    if (isVid() && !stream && file && await saveExact()) { starting = false; return; }
     const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), clip = isVid(), live = !!stream, o = opts(), t = Track.create(), w = sw, h = sh, isDemo = demo;
     Tool.progress('getting ready', 0);
@@ -196,6 +200,18 @@
     if (!got) return say('cancelled');
     Tool.hit('export-track-video'); Tool.download(got.blob, 'tracker.' + got.ext); say('saved');
   };
+  // a video file is saved frame by frame at the chosen size. resolves false to fall back to recording
+  async function saveExact() {
+    const [W, H] = Export.size(st.size, ar(), sw, sh), o = opts();
+    const t = Track.create();
+    const job = Export.job(file, { width: W, height: H, zoom: st.zoom, paint: (g, pic, pw, ph) => t.draw(g, W, H, pic, pw, ph, o) });
+    rec = job; $('vidL').textContent = 'saving… tap to cancel';
+    const got = await job.done; if (rec === job) rec = null; $('vidL').textContent = 'download video';
+    if (got === false) { say('cannot save full size here · recording at 720p', 3500); return false; }
+    if (!got) say('cancelled');
+    else { Tool.hit('export-track-video'); Tool.download(got, 'tracker.mp4'); say('saved'); }
+    return true;
+  }
   labels();
   Player(view, {
     video: () => src && src.tagName === 'VIDEO' && !src.srcObject ? src : null,

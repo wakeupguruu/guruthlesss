@@ -158,7 +158,7 @@
 </style>
 </head>
 <body>
-<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">002 / dvd look</span><span class="hide-s">photo → old tv</span><span>nothing is uploaded</span></div>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">006 / dvd look</span><span class="hide-s">photo → old tv</span><span>nothing is uploaded</span></div>
 <h1 aria-label="dvd look"><span>dvd look</span></h1>
 
 <main class="studio" id="studio">
@@ -178,7 +178,7 @@
       <div class="blk tip"><span class="cap-d">hover a slider and scroll: up goes right, down goes left</span><span class="cap-m">double-tap a slider, then slide</span></div>
       <div class="blk">
         <div class="cap">export width</div>
-        <div class="seg" id="sizes"><button data-s="1080">1080</button><button data-s="1440" class="on">1440</button><button data-s="2160">2160</button></div>
+        <div class="seg" id="sizes"><button data-s="own" class="on">original</button><button data-s="1440">1440</button><button data-s="1080">1080</button></div>
         <button class="btn solid d-save" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
         <button class="btn solid" id="vid" disabled hidden><span id="vidL">export video</span><span>↓</span></button>
         <button class="btn" id="share" disabled hidden><span>share</span><span>↗</span></button>
@@ -215,6 +215,7 @@
 
 <script src="../assets/engine.js"></script>
 <script src="../assets/player.js"></script>
+<script src="../assets/export.js"></script>
 <script src="../assets/remove.js"></script>
 <script src="../assets/cursor.js"></script>
 <script>
@@ -226,7 +227,7 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const defs = { scan: [0, 1, .7, v => Math.round(v * 100) + '%'], noise: [0, 1, .45, v => Math.round(v * 100) + '%'], glow: [0, 1, .4, v => Math.round(v * 100) + '%'], tube: [0, 1, 1, v => Math.round(v * 100) + '%'], zoom: [1, 2.5, 1, v => v.toFixed(2) + '×'] };
   let img = null, st = { scan: .7, noise: .45, glow: .4, tube: 1, zoom: 1, px: .5, py: .5 };
-  let showOrig = false, off = 0, offDir = 0, offT = 0, exportW = touch ? 1080 : 1440, msgT = 0, t0 = performance.now();
+  let showOrig = false, off = 0, offDir = 0, offT = 0, exportW = 'own', msgT = 0, t0 = performance.now();
 
   // ---------- generated textures (no outside images) ----------
   const grain = document.createElement('canvas'); grain.width = grain.height = 160;
@@ -245,11 +246,12 @@
 
   // ---------- one frame ----------
   const isVid = () => img instanceof HTMLVideoElement;
-  const dim = () => isVid() ? [img.videoWidth, img.videoHeight] : [img.width, img.height];
+  let feed = null;                                              // while saving, the frame read from the file stands in for the video
+  const dim = () => feed ? [feed.width, feed.height] : isVid() ? [img.videoWidth, img.videoHeight] : [img.width, img.height];
   function cover(x, W, H) {
-    if (isVid() && img.readyState < 2) return;
+    if (!feed && isVid() && img.readyState < 2) return;
     const [iw, ih] = dim(), s = Math.max(W / iw, H / ih) * st.zoom, w = iw * s, h = ih * s;
-    x.drawImage(img, -(w - W) * st.px, -(h - H) * st.py, w, h);
+    x.drawImage(feed || img, -(w - W) * st.px, -(h - H) * st.py, w, h);
   }
   const baseCache = new Map();
   function base(W, H) {                                         // the picture with its glow mixed in (canvases are reused between frames)
@@ -363,7 +365,7 @@
     redraw(); if (!raf) raf = requestAnimationFrame(frame);
   }
   // ---------- video: plays quietly in a hidden element, every frame goes through the same look ----------
-  let ac = null, gainPrev = null, dest = null, vurl = '', recording = null, soundOn = false;
+  let ac = null, gainPrev = null, dest = null, vurl = '', vfile = null, recording = null, soundOn = false;
   function wireAudio(v) {
     dest = null;
     try {
@@ -392,7 +394,7 @@
     const v = document.createElement('video'); vurl = URL.createObjectURL(f); v.src = vurl; v.playsInline = true; v.loop = true; v.preload = 'auto';
     // some phones read nothing of a video until it is asked to play, so ask, silently; and never wait for ever
     await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('slow')), 20000); v.muted = true; v.play().catch(() => {}); });
-    v.pause(); v.muted = false; wireAudio(v); await load(v);
+    v.pause(); v.muted = false; vfile = f; wireAudio(v); await load(v);
     try { await v.play(); } catch (_) { v.muted = true; try { await v.play(); } catch (_) {} }
   }
   async function fromFile(f) {
@@ -416,9 +418,11 @@
 
   // ---------- phone drawer, export ----------
   $('adjust').onclick = () => { const o = side.classList.toggle('open'); studio.classList.toggle('drawer', o); if (o) view.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); $('adjust').setAttribute('aria-expanded', o); $('adjust').firstElementChild.textContent = o ? 'close' : 'adjust'; };
-  document.querySelectorAll('#sizes button').forEach(b => { b.onclick = () => { exportW = +b.dataset.s; document.querySelectorAll('#sizes button').forEach(x => x.classList.toggle('on', x === b)); }; });
-  document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.s === exportW));
-  function renderExport() { const c = document.createElement('canvas'); c.width = exportW; c.height = exportW * 3 / 4; draw(c.getContext('2d'), c.width, c.height, (performance.now() - t0) / 1000, { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }); return c; }
+  document.querySelectorAll('#sizes button').forEach(b => { b.onclick = () => { exportW = b.dataset.s === 'own' ? 'own' : +b.dataset.s; document.querySelectorAll('#sizes button').forEach(x => x.classList.toggle('on', x === b)); }; });
+  document.querySelectorAll('#sizes button').forEach(b => b.classList.toggle('on', b.dataset.s === String(exportW)));
+  // the set is 4:3, so 'original' is the widest 4:3 piece of the source, pixel for pixel
+  const outWidth = () => { if (exportW !== 'own') return exportW; const [iw, ih] = dim(); return Math.round(Math.min(iw, ih * 4 / 3, 4096) / 8) * 8; };
+  function renderExport() { const c = document.createElement('canvas'); c.width = outWidth(); c.height = c.width * 3 / 4; draw(c.getContext('2d'), c.width, c.height, (performance.now() - t0) / 1000, { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }); return c; }
   const blob = c => new Promise(r => c.toBlob(r, 'image/png'));
   const hit = n => { try { window.goatcounter && goatcounter.count && goatcounter.count({ path: n, title: n, event: true }); } catch (_) {} };
   async function save() { hit('export-dvd-png'); const b = await blob(renderExport()), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('saved'); }
@@ -430,9 +434,11 @@
   async function exportVideo() {
     if (!isVid()) return;
     if (recording) { recording.cancel = true; recording.stop(); return; }
+    showOriginal(false);
+    if (vfile && await saveExact()) return;
     if (!window.MediaRecorder) { say('this browser cannot record video', 2600); return; }
     const mime = VMIMES.find(m => MediaRecorder.isTypeSupported(m)); if (!mime) { say('this browser cannot record video', 2600); return; }
-    showOriginal(false); const v = img, W = Math.min(exportW, touch ? 1080 : 1440) & ~1, H = W * 3 / 4;
+    showOriginal(false); const v = img, W = Math.min(outWidth(), touch ? 1080 : 1440) & ~1, H = W * 3 / 4;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const cg = c.getContext('2d'), stream = c.captureStream(30);
     if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: W > 1100 ? 9e6 : 6e6 }), chunks = []; recording = rec;
@@ -455,6 +461,25 @@
     $('vidL').textContent = 'export video'; const cancelled = rec.cancel; recording = null;
     if (cancelled) { say('cancelled'); return; }
     hit('export-dvd-video'); const b = new Blob(chunks, { type: mime.split(';')[0] }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'guruthlesss-dvd.' + (mime.includes('mp4') ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say('saved');
+  }
+  // a video file is saved frame by frame at the chosen size. resolves false to fall back to recording
+  async function saveExact() {
+    const W = outWidth() & ~1, H = W * 3 / 4, v = img;
+    const prog = document.createElement('div'); prog.className = 'prog'; view.append(prog);
+    let jmp = { x: 0, y: 0 }, lj = -1;
+    const job = Export.job(vfile, { width: W, height: H, zoom: st.zoom,
+      progress: part => { prog.style.transform = 'scaleX(' + part + ')'; $('vidL').textContent = 'saving ' + Math.floor(part * 100) + '% · tap to cancel'; },
+      paint: (g, pic, pw, ph, secs) => {
+        if (secs - lj >= .05) { jmp = { x: Math.random() * 160 | 0, y: Math.random() * 160 | 0 }; lj = secs; }
+        feed = pic; try { draw(g, W, H, secs, jmp); } finally { feed = null; }
+      } });
+    recording = job; v.pause();
+    const got = await job.done; if (recording === job) recording = null;
+    prog.remove(); $('vidL').textContent = 'export video'; if (img === v) v.play().catch(() => {});
+    if (got === false) { say('cannot save full size here · recording instead', 3500); return false; }
+    if (!got) { say('cancelled'); return true; }
+    hit('export-dvd-video'); const a = document.createElement('a'); a.href = URL.createObjectURL(got); a.download = 'guruthlesss-dvd.mp4'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); say('saved');
+    return true;
   }
   $('vid').onclick = exportVideo;
   $('saveQ').onclick = () => isVid() ? exportVideo() : save();

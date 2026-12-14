@@ -29,7 +29,7 @@
 <script src="../assets/transition.js"></script>
 </head>
 <body>
-<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">006 / slow shutter</span><span class="hide-s">motion → trails</span><span>nothing is uploaded</span></div>
+<div class="bar rise" style="--d:.05s"><a href="../" data-cur="go">← guruthlesss</a><span class="hide-s">004 / slow shutter</span><span class="hide-s">motion → trails</span><span>nothing is uploaded</span></div>
 <h1 aria-label="shutter"><span>shutter</span></h1>
 <main class="studio">
   <aside class="side" id="side">
@@ -43,6 +43,7 @@
       <div class="row"><label for="exp">exposure</label><output id="expO"></output></div><input id="exp" type="range" min="-1" max="1" step="0.02" value="0">
       <div class="row"><label for="zoom">zoom</label><output id="zoomO"></output></div><input id="zoom" type="range" min="1" max="3" step="0.02" value="1">
     </div>
+    <div class="blk"><div class="cap">size</div><div class="chips" id="sizes"></div></div>
     <div class="blk">
       <button class="btn solid" id="save" disabled><span id="saveL">download png</span><span>↓</span></button>
       <button class="btn" id="vid" disabled hidden><span id="vidL">download video</span><span>↓</span></button>
@@ -61,14 +62,15 @@
 <script src="../assets/tool.js"></script>
 <script src="../assets/player.js"></script>
 <script src="../assets/shutter.js"></script>
+<script src="../assets/export.js"></script>
 <script src="../assets/remove.js"></script>
 <script src="../assets/cursor.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), view = $('view'), out = $('out'), g = out.getContext('2d');
   const touch = matchMedia('(pointer: coarse)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const st = { look: 'light', drag: 'none', tone: 'colour', frame: 'own', len: 18, amount: .5, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
-  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0, last = 0, cost = 0, demo = false, held = false, clock = 0, before = 0, autoDrag = false;
+  const st = { look: 'light', drag: 'none', tone: 'colour', frame: 'own', size: 'own', len: 18, amount: .5, exp: 0, zoom: 1, pan: { x: .5, y: .5 } };
+  let src = null, sw = 0, sh = 0, raf = 0, rec = null, stream = null, url = '', msgT = 0, last = 0, cost = 0, demo = false, file = null, held = false, clock = 0, before = 0, autoDrag = false;
   // the preview works on smaller frames than the download, so it stays smooth
   const trail = Shutter.create(touch ? 640 : 960);
   const say = (t, ms = 1800) => { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms); };
@@ -97,6 +99,7 @@
   const redraw = () => { last = 0; before = 0; if (src && stopped()) paint(true); if (!raf) raf = requestAnimationFrame(loop); };
   const labels = () => { $('lenO').textContent = (st.len / 30).toFixed(2) + 's'; $('amountO').textContent = Math.round(st.amount * 100); $('expO').textContent = (st.exp > 0 ? '+' : '') + Math.round(st.exp * 100); $('zoomO').textContent = (+st.zoom).toFixed(2) + '×'; };
 
+  Tool.chips($('sizes'), Export.SIZES, st.size, v => { st.size = v; });
   Tool.chips($('looks'), [['light', 'light trails'], ['smear', 'smear'], ['dark', 'dark trails'], ['echo', 'echo']], st.look, v => { st.look = v; redraw(); });
   Tool.chips($('drags'), [['none', 'none'], ['pan', 'pan'], ['zoom', 'zoom'], ['spin', 'spin']], st.drag, v => { st.drag = v; autoDrag = false; redraw(); });
   Tool.chips($('tones'), [['colour', 'colour'], ['mono', 'black and white']], st.tone, v => { st.tone = v; redraw(); });
@@ -136,7 +139,7 @@
       say('opening…', 4000);
       if (vid) {
         stopSource(); const v = document.createElement('video'); url = URL.createObjectURL(f); v.src = url; v.loop = true; v.playsInline = true; v.preload = 'auto';
-        await video(v);                                        // plays with its sound; the player has a mute button
+        file = f; await video(v);                              // plays with its sound; the player has a mute button
       } else { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }); stopSource(); show(b, b.width, b.height); }
       say('ready', 900);
     } catch (_) { say('could not open that file', 2500); }
@@ -171,7 +174,7 @@
 
   // the download is what is on screen, at full size
   $('save').onclick = async () => {
-    const c = document.createElement('canvas'), [W, H] = Tool.size(ar(), 1080); c.width = W; c.height = H;
+    const c = document.createElement('canvas'), [W, H] = demo ? Tool.size(ar(), 1080) : Export.size(st.size, ar(), sw, sh); c.width = W; c.height = H;
     // the kept frames are preview sized; a still picture can be drawn from the original
     trail.draw(c.getContext('2d'), W, H, src, sw, sh, opts());
     Tool.hit('export-shutter-png'); Tool.download(await Tool.png(c), 'slow-shutter.png'); say('saved');
@@ -181,6 +184,7 @@
   $('vid').onclick = async () => {
     if (rec) { stream ? rec.stop() : rec.cancel(); return; }
     if (starting) return; starting = true;
+    if (isVid() && !stream && file && await saveExact()) { starting = false; return; }
     const [W, H] = Tool.size(ar(), 720), c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), clip = isVid(), live = !!stream, o = opts(), t = Shutter.create(touch ? 720 : 960), w = sw, h = sh, isDemo = demo;
     Tool.progress('getting ready', 0);
@@ -202,6 +206,20 @@
     if (!got) return say('cancelled');
     Tool.hit('export-shutter-video'); Tool.download(got.blob, 'slow-shutter.' + got.ext); say('saved');
   };
+  // a video file is saved frame by frame at the chosen size. resolves false to fall back to recording
+  async function saveExact() {
+    const [W, H] = Export.size(st.size, ar(), sw, sh), o = opts();
+    // the newest moment is drawn from the full frame; the older ones are kept as large as memory allows
+    const moments = Math.max(1, Math.min(30, st.len)), longest = Math.round(Math.sqrt((touch ? 2e8 : 7e8) / 4 / moments * (Math.max(sw, sh) / Math.min(sw, sh))));
+    const t = Shutter.create(longest, moments); let shot = -1;
+    const job = Export.job(file, { width: W, height: H, zoom: st.zoom, paint: (g, pic, pw, ph, secs) => { if (secs - shot >= 1 / 31) { shot = secs; t.push(pic, pw, ph); } t.draw(g, W, H, pic, pw, ph, { ...o, sharp: true }); } });
+    rec = job; $('vidL').textContent = 'saving… tap to cancel';
+    const got = await job.done; if (rec === job) rec = null; $('vidL').textContent = 'download video';
+    if (got === false) { say('cannot save full size here · recording at 720p', 3500); return false; }
+    if (!got) say('cancelled');
+    else { Tool.hit('export-shutter-video'); Tool.download(got, 'slow-shutter.mp4'); say('saved'); }
+    return true;
+  }
   labels();
   Player(view, {
     video: () => src && src.tagName === 'VIDEO' && !src.srcObject ? src : null,

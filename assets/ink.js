@@ -53,6 +53,16 @@ void main(){
 }`;
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
+  // a video bigger than 1080p is shrunk on the graphics card before its pixels are read: reading a whole 4K frame back costs ~45ms
+  const shrunk = document.createElement('canvas');
+  function fitted(src, sw, sh, W, H, zoom) {
+    const k = Math.max(W / sw, H / sh) * (zoom || 1);
+    if (!(src instanceof HTMLVideoElement) || sw * sh <= 2.5e6 || k >= .75) return [src, sw, sh];
+    const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+    if (shrunk.width !== w || shrunk.height !== h) { shrunk.width = w; shrunk.height = h; }
+    shrunk.getContext('2d').drawImage(src, 0, 0, w, h);
+    return [shrunk, w, h];
+  }
   function create() {
     const cv = document.createElement('canvas'), pre = document.createElement('canvas');
     const gl = cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
@@ -76,8 +86,8 @@ void main(){
       draw(ctx, W, H, src, sw, sh, o) {
         if (cv.width !== W || cv.height !== H) { cv.width = pre.width = W; cv.height = pre.height = H; }
         // frames are copied in ordinary memory: some graphics drivers hand back broken blocks when a video frame stays on the GPU
-        const x = pre.getContext('2d', { willReadFrequently: true }), ar = W / H, s = Math.max(ar / sw, 1 / sh) * (o.zoom || 1), vw = ar / s, vh = 1 / s, p = o.pan || { x: .5, y: .5 };
-        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(src, (sw - vw) * p.x, (sh - vh) * p.y, vw, vh, 0, 0, W, H);
+        const x = pre.getContext('2d', { willReadFrequently: true }), [pic, pw, ph] = fitted(src, sw, sh, W, H, o.zoom), ar = W / H, s = Math.max(ar / pw, 1 / ph) * (o.zoom || 1), vw = ar / s, vh = 1 / s, p = o.pan || { x: .5, y: .5 };
+        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(pic, (pw - vw) * p.x, (ph - vh) * p.y, vw, vh, 0, 0, W, H);
         const k = o.motion === 'spread' ? Math.min(1, (o.t || 0) / SPREAD) : 1, grow = 1 - Math.pow(1 - k, 2);
         gl.viewport(0, 0, W, H);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pre);
